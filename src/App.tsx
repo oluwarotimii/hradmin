@@ -13,6 +13,7 @@ import { EmployeesView } from "./components/EmployeesView";
 import { DepartmentManagementView } from "./components/DepartmentManagementView";
 import PerformanceView from "./components/PerformanceView";
 import RecruitmentView from "./components/RecruitmentView";
+import PublicJobApplicationPage from "./components/PublicJobApplicationPage";
 import ReportsView from "./components/ReportsView";
 import PayrollView from "./components/PayrollView";
 import AppraisalView from "./components/AppraisalView";
@@ -56,7 +57,8 @@ import {
   HelpCircle,
   Umbrella,
   Gift,
-  History
+  History,
+  BriefcaseBusiness
 } from "lucide-react";
 import { Login } from "./components/Login";
 import { ForgotPasswordView } from "./components/ForgotPasswordView";
@@ -112,6 +114,7 @@ function Sidebar({ activeView, onNavigate, user }: SidebarProps) {
     { key: "attendance-locations", label: "Locations", icon: MapPin },
     { key: "branches", label: "Branch Management", icon: Building },
     { key: "departments", label: "Department Management", icon: Building },
+    { key: "recruitment", label: "Recruitment", icon: BriefcaseBusiness },
     { key: "holidays", label: "Holidays", icon: CalendarDays },
     { key: "shiftscheduling", label: "Shift Scheduling", icon: Calendar },
   ];
@@ -822,6 +825,11 @@ export default function App() {
   };
 
   const pageInfo = getPageTitle();
+
+  const publicCareerMatch = window.location.pathname.match(/^\/careers\/(\d+)\/?$/);
+  if (publicCareerMatch) {
+    return <PublicJobApplicationPage postingId={Number(publicCareerMatch[1])} />;
+  }
 
   console.log('isSystemInitialized value:', isSystemInitialized);
 
