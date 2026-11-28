@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { NotificationPanel } from "./components/NotificationPanel"; // Commented out - not functional
 import { AllStaffView } from "./components/AllStaffView";
 import { BranchManagementView } from "./components/BranchManagementView";
 import { OffDaysView } from "./components/OffDaysView";
 import { StatsCard } from "./components/StatsCard";
 import { AttendanceChart } from "./components/AttendanceChart";
-import { DepartmentChart } from "./components/DepartmentChart";
+const DepartmentChart = lazy(() => import("./components/DepartmentChart").then(module => ({ default: module.DepartmentChart })));
 import LeaveRequestCard from "./components/LeaveRequestCard";
 import { RecentHires } from "./components/RecentHires";
 import AttendanceView from "./components/AttendanceView";
@@ -20,7 +20,6 @@ import LeaveManagementView from "./components/LeaveManagementView";
 import LeaveAllocationView from "./components/LeaveAllocationView";
 import AttendanceLocationsView from "./components/AttendanceLocationsView";
 import AttendanceReportView from "./components/AttendanceReportView";
-import { EmployeeTable } from "./components/EmployeeTable";
 import KPIView from "./components/KPIView";
 import HolidayManagementView from "./components/HolidayManagementView";
 import TimeOffManagementView from "./components/TimeOffManagementView";
@@ -36,7 +35,6 @@ import {
   Users,
   Calendar,
   FileText,
-  BarChart3,
   Settings,
   Search,
   Bell,
@@ -217,7 +215,6 @@ export default function App() {
   const [forceUpdate, setForceUpdate] = useState(0); // Force re-render on login
   const [activeView, setActiveView] = useState("dashboard");
   const [preAuthView, setPreAuthView] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("overview");
   const [notificationPanelOpen, setNotificationPanelOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -230,6 +227,10 @@ export default function App() {
   // Dashboard stats state
   const [dashboardStats, setDashboardStats] = useState<any>(null);
   const [statsLoading, setStatsLoading] = useState(true);
+  const departmentChartData = useMemo(
+    () => (dashboardStats?.departments || []).map((item: any) => ({ name: item.department || 'Unassigned', value: Number(item.count) || 0 })),
+    [dashboardStats?.departments]
+  );
 
   // Cached staff data for search
   const [cachedStaffData, setCachedStaffData] = useState<any[]>([]);
@@ -505,6 +506,7 @@ export default function App() {
   }, []);
 
   const renderDashboardContent = () => {
+    const activeTab = 'overview';
     switch (activeTab) {
       case "overview":
         return (
@@ -512,9 +514,9 @@ export default function App() {
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md-grid-cols-2 lg-grid-cols-3 gap-6">
               <StatsCard
-                title="Total Employees"
-                value={statsLoading ? '...' : dashboardStats?.totalEmployees || 0}
-                change={statsLoading ? '' : `${dashboardStats?.activeEmployees || 0} active`}
+                title="Active Staff"
+                value={statsLoading ? '...' : dashboardStats?.activeEmployees || 0}
+                change={statsLoading ? '' : `${dashboardStats?.totalEmployees || 0} current staff`}
                 changeType="positive"
                 icon={Users}
                 iconColor="bg-blue"
@@ -540,26 +542,14 @@ export default function App() {
             {/* Charts Row */}
             <div className="grid grid-cols-1 lg-grid-cols-2 gap-6">
               <AttendanceChart />
-              <DepartmentChart />
+              <Suspense fallback={<div className="card" style={{ minHeight: 270, display: 'grid', placeItems: 'center', color: '#64748b' }}>Loading department chart…</div>}>
+                <DepartmentChart data={departmentChartData} />
+              </Suspense>
             </div>
 
             {/* Leave Requests */}
             <div className="grid grid-cols-1 gap-6">
               <LeaveRequestCard />
-            </div>
-          </div>
-        );
-      
-      case "employees":
-        return <EmployeeTable />;
-      
-      case "analytics":
-        return (
-          <div className="space-y-6">
-            {/* Charts Row */}
-            <div className="grid grid-cols-1 lg-grid-cols-2 gap-6">
-              <AttendanceChart />
-              <DepartmentChart />
             </div>
           </div>
         );
@@ -596,31 +586,6 @@ export default function App() {
         }
         return (
           <div>
-            {/* Tabs */}
-            <div className="tabs-list mb-8">
-              <button
-                className={`tabs-trigger ${activeTab === "overview" ? "active" : ""}`}
-                onClick={() => setActiveTab("overview")}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Overview</span>
-              </button>
-              <button
-                className={`tabs-trigger ${activeTab === "employees" ? "active" : ""}`}
-                onClick={() => setActiveTab("employees")}
-              >
-                <Users className="w-4 h-4" />
-                <span>Employees</span>
-              </button>
-              <button
-                className={`tabs-trigger ${activeTab === "analytics" ? "active" : ""}`}
-                onClick={() => setActiveTab("analytics")}
-              >
-                <BarChart3 className="w-4 h-4" />
-                <span>Analytics</span>
-              </button>
-            </div>
-
             {renderDashboardContent()}
           </div>
         );
@@ -728,6 +693,9 @@ export default function App() {
           title: "Leave Management",
           subtitle: "Manage employee leave requests and balances"
         };
+      case "leave-allocations":
+        // Leave Allocations renders its own page heading inside the view.
+        return { title: "", subtitle: "" };
       case "attendance":
         return {
           title: "Attendance Tracking",
@@ -1136,12 +1104,14 @@ export default function App() {
 
         {/* Main Content */}
         <div className="px-8 py-10 max-w-7xl mx-auto">
-          <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold text-primary tracking-tight">{pageInfo.title}</h1>
-              <p className="text-secondary mt-2 text-lg font-medium opacity-80">{pageInfo.subtitle}</p>
+          {pageInfo.title && (
+            <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <h1 className="text-3xl font-bold text-primary tracking-tight">{pageInfo.title}</h1>
+                <p className="text-secondary mt-2 text-lg font-medium opacity-80">{pageInfo.subtitle}</p>
+              </div>
             </div>
-          </div>
+          )}
 
           {renderContent()}
         </div>

@@ -1,7 +1,7 @@
 // This component provides comprehensive leave management functionality
 // It handles leave requests, approvals, reporting, and year-end processing
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { Search, Calendar, Download, Filter, Check, X, Clock, User, Building, FileText, TrendingUp, AlertCircle, CalendarDays, Info, CheckCircle, Eye, Paperclip, ExternalLink, Image, ChevronDown, ChevronRight, Copy, ClipboardCheck } from 'lucide-react';
 import { cn } from '@/components/ui/utils';
@@ -9,6 +9,7 @@ import { API_ENDPOINT } from '../config/config';
 import {
   getAllLeaveRequests,
   updateLeaveRequestStatus,
+  clearLeaveRequest,
   cancelLeaveRequest,
   getUserLeaveBalance,
   createLeaveType,
@@ -26,6 +27,7 @@ import { OverflowMenu } from './OverflowMenu';
 import { Avatar } from './Avatar';
 import { StatusBadge, BadgeTone } from './StatusBadge';
 import { T } from '../theme';
+import { useAuth } from '../AuthContext';
 
 interface LeaveRequest {
   id: string;
@@ -38,7 +40,7 @@ interface LeaveRequest {
   endDate: string;
   duration: number;
   reason: string;
-  status: 'Pending' | 'Approved' | 'Declined' | 'Active';
+  status: 'Pending' | 'Awaiting HR' | 'Approved' | 'Declined' | 'Active';
   requestDate: string;
   approvedBy?: string;
   approvalDate?: string;
@@ -171,14 +173,16 @@ const leaveTone = (status: string): BadgeTone => {
 
 // ─── Main component ──────────────────────────────────────────────────────
 const LeaveManagementView = () => {
+  const { hasPermission } = useAuth();
+  const canClearLeave = hasPermission('leave:clear');
+  const canApproveLeave = hasPermission('leave:approve');
   const [searchTerm, setSearchTerm] = useState('');
-  // Typing used to trigger a fresh fetch on every keystroke, which re-rendered
-  // the list mid-word and made it feel like the input was swallowing
-  // characters. Debounce the value actually used to fetch; the input itself
-  // still binds to the immediate searchTerm so typing is never blocked.
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedOnce = useRef(false);
+  const refreshSequence = useRef(0);
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearchTerm(searchTerm), 350);
+    const t = setTimeout(() => setDebouncedSearchTerm(searchTerm.trim()), 900);
     return () => clearTimeout(t);
   }, [searchTerm]);
   const [filterStatus, setFilterStatus] = useState<'all' | 'approved' | 'declined' | 'active' | 'pending'>('all');
@@ -233,7 +237,11 @@ const LeaveManagementView = () => {
   });
 
   const refreshAllData = async () => {
-    setLoading(true); setError(null);
+    const requestSequence = ++refreshSequence.current;
+    const isInitialLoad = !hasLoadedOnce.current;
+    if (isInitialLoad) setLoading(true);
+    else setRefreshing(true);
+    setError(null);
     const filters: { status?: string; leaveType?: string; search?: string } = {};
     if (filterStatus !== 'all') {
       const backendStatus = filterStatus==='pending'?'submitted':filterStatus==='declined'?'rejected':filterStatus==='active'?'approved':filterStatus;
@@ -248,6 +256,19 @@ const LeaveManagementView = () => {
       getAllLeaveRequests(currentPage, itemsPerPage, filters).catch(() => null),
       getUserLeaveBalance().catch(() => null)
     ]);
+    const token = localStorage.getItem('authToken');
+    const loadQueue = async (path: string) => {
+      if (!token) return [];
+      try {
+        const response = await axios.get(`${API_ENDPOINT}/leave/${path}`, { headers: { Authorization: `Bearer ${token}` } });
+        return response.data?.data?.leaveRequests || [];
+      } catch { return []; }
+    };
+    const [managerQueue, hrQueue] = await Promise.all([
+      canClearLeave ? loadQueue('pending-for-me') : Promise.resolve([]),
+      canApproveLeave ? loadQueue('cleared') : Promise.resolve([]),
+    ]);
+    if (requestSequence !== refreshSequence.current) return;
 
     // Policy
     if (policyPromise?.success && policyPromise?.settings) {
@@ -269,11 +290,17 @@ const LeaveManagementView = () => {
     }
 
     // Leave requests
-    if (requestsPromise?.success && requestsPromise?.leaveRequests) {
+    const requestRows = Array.from(new Map([
+      ...(requestsPromise?.success ? requestsPromise.leaveRequests || [] : []),
+      ...managerQueue,
+      ...hrQueue,
+    ].map((request: any) => [request.id, request])).values());
+    if (requestRows.length || requestsPromise?.success) {
       const pendingPromise = await getAllLeaveRequests(1, 1, { status: 'submitted' }).catch(() => null);
+      if (requestSequence !== refreshSequence.current) return;
 
-      const transformedRequests = requestsPromise.leaveRequests.map((req: any) => {
-        const transformedStatus = req.status==='approved'?'Approved':req.status==='rejected'?'Declined':req.status==='submitted'?'Pending':req.status==='cancelled'?'Declined':'Active';
+      const transformedRequests = requestRows.map((req: any) => {
+        const transformedStatus = req.status==='approved'?'Approved':req.status==='rejected'?'Declined':req.status==='cleared'?'Awaiting HR':req.status==='submitted'?'Pending':req.status==='cancelled'?'Declined':'Active';
         const requestId = req?.id ?? req?.leave_request_id ?? req?.leaveRequestId;
         const staffUserId = req?.user_id ?? req?.userId ?? req?.staff_id ?? req?.staffId;
         return {
@@ -326,7 +353,9 @@ const LeaveManagementView = () => {
       setLeaveBalances([{staffId:'1',sick:{used:2,total:5},annual:{used:8,total:14,firstHalf:5,secondHalf:3,rollover:0},paternity:{used:0,total:3},bereaved:{used:1,total:3},maternity:{used:0,total:90}}]);
       if (balancesPromise?.message) setError((prev: any) => prev || balancesPromise.message);
     }
+    hasLoadedOnce.current = true;
     setLoading(false);
+    if (requestSequence === refreshSequence.current) setRefreshing(false);
   };
 
   useEffect(() => {
@@ -489,7 +518,6 @@ const LeaveManagementView = () => {
   const confirmApproval = async () => {
     if (!selectedRequest || !approvalAction) return;
     try {
-      setLoading(true);
       const response = await updateLeaveRequestStatus(parseInt(selectedRequest.id), approvalAction==='approve'?'approved':'rejected', approvalAction==='decline'?declineReason:undefined);
       if (response.success) {
         setLeaveRequests(prev=>prev.map(req=>req.id===selectedRequest.id?{...req,status:approvalAction==='approve'?'Approved':'Declined',approvedBy:approvalAction==='approve'?'Admin':undefined,approvalDate:approvalAction==='approve'?new Date().toISOString():undefined,declineReason:approvalAction==='decline'?declineReason:undefined}:req));
@@ -502,13 +530,11 @@ const LeaveManagementView = () => {
       } else throw new Error(response.message||'Failed to process leave request');
       setShowApprovalModal(false); setSelectedRequest(null); setApprovalAction(null); setDeclineReason('');
     } catch (err: any) { setError(err.message||'An error occurred'); setTimeout(()=>setError(null),5000); }
-    finally { setLoading(false); }
   };
 
   const handleCancelLeave = async () => {
     if (!selectedRequest) return;
     try {
-      setLoading(true);
       const response = await cancelLeaveRequest(parseInt(selectedRequest.id));
       if (response.success) {
         setLeaveRequests(prev=>prev.map(req=>req.id===selectedRequest.id?{...req,status:'Declined',declineReason:'Cancelled by HR'}:req));
@@ -521,7 +547,6 @@ const LeaveManagementView = () => {
       } else throw new Error(response.message||'Failed to cancel leave request');
       setShowCancelModal(false); setSelectedRequest(null);
     } catch (err: any) { setError(err.message||'An error occurred'); setTimeout(()=>setError(null),5000); }
-    finally { setLoading(false); }
   };
 
   // The leave list endpoint caps `limit` at 100 and 400s above that — the
@@ -631,17 +656,16 @@ const LeaveManagementView = () => {
 
   const handleCreateLeaveType = async () => {
     try {
-      setLoading(true); setError(null);
+      setError(null);
       const response = await createLeaveType({ name:createLeaveTypeForm.name, description:createLeaveTypeForm.description, daysPerYear:createLeaveTypeForm.daysPerYear, isPaid:createLeaveTypeForm.isPaid, allowCarryover:createLeaveTypeForm.allowCarryover, carryoverLimit:createLeaveTypeForm.allowCarryover?createLeaveTypeForm.carryoverLimit:undefined, accrualMethod:undefined, accrualRate:undefined, bypassesLeaveCap:createLeaveTypeForm.bypassesLeaveCap });
       if (response.success) { setShowCreateLeaveTypeModal(false); setCreateLeaveTypeForm({name:'',description:'',daysPerYear:null,isPaid:true,allowCarryover:false,carryoverLimit:null,expiryRuleId:null}); setSuccessMessage('Leave type created successfully!'); setTimeout(()=>setSuccessMessage(null),3000); await refreshAllData(); }
       else throw new Error(response.message||'Failed to create leave type');
     } catch (err) { setError(err instanceof Error?err.message:'An error occurred'); setTimeout(()=>setError(null),5000); }
-    finally { setLoading(false); }
   };
 
   const handleEditLeaveType = async () => {
     try {
-      setLoading(true); setError(null);
+      setError(null);
       const { updateLeaveType } = await import('../services/leaveManagementService');
       const response = await updateLeaveType(editLeaveTypeForm.id!, { name:editLeaveTypeForm.name, description:editLeaveTypeForm.description, daysPerYear:editLeaveTypeForm.daysPerYear, isPaid:editLeaveTypeForm.isPaid, allowCarryover:editLeaveTypeForm.allowCarryover, carryoverLimit:editLeaveTypeForm.allowCarryover?editLeaveTypeForm.carryoverLimit:undefined, accrualMethod:undefined, accrualRate:undefined, bypassesLeaveCap:editLeaveTypeForm.bypassesLeaveCap });
       if (response.success) {
@@ -650,7 +674,6 @@ const LeaveManagementView = () => {
         await refreshAllData();
       } else throw new Error(response.message||'Failed to update leave type');
     } catch (err) { setError(err instanceof Error?err.message:'An error occurred'); setTimeout(()=>setError(null),5000); }
-    finally { setLoading(false); }
   };
 
   // ─── Render: Requests Tab ──────────────────────────────────────────────
@@ -694,8 +717,10 @@ const LeaveManagementView = () => {
           <div style={{ position:'relative', flex:'1 1 230px', minWidth:'200px' }}>
             <Search size={13} color={T.textMuted} style={{ position:'absolute', left:'0.7rem', top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}/>
             <input className="lmv-inp" type="text" placeholder="Search by name, ID, department, reason…" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)}
+              onKeyDown={e=>{ if(e.key==='Enter'){ e.preventDefault(); setDebouncedSearchTerm(searchTerm.trim()); } }}
               style={{ ...inputS, paddingLeft:'2.1rem' }}/>
           </div>
+          {refreshing && <span role="status" aria-live="polite" style={{ fontSize:'0.75rem', color:T.textMuted, whiteSpace:'nowrap' }}>Updating results…</span>}
           <button style={{ ...btnOutline, background:showFilters?T.primaryPale:T.surface, borderColor:showFilters?T.primaryBorder:T.border, color:showFilters?T.primary:T.textSub }}
             onClick={()=>setShowFilters(f=>!f)}>
             <Filter size={13}/>{showFilters?'Hide Filters':'More Filters'}
@@ -898,10 +923,16 @@ const LeaveManagementView = () => {
                       </div>
                     }/>
                     <Td right ch={
-                      request.status==='Pending' ? (
+                      request.status==='Pending' && canClearLeave ? (
                         <div style={{ display:'flex', alignItems:'center', justifyContent:'flex-end', gap:'0.4rem' }}>
                           <button style={{ display:'inline-flex', alignItems:'center', gap:'0.3rem', padding:'0.35rem 0.75rem', borderRadius:'7px', border:`1px solid ${T.successBorder}`, background:T.successPale, color:T.success, cursor:'pointer', fontSize:'0.78rem', fontWeight:600, fontFamily:'inherit' }}
-                            onClick={()=>handleApprovalAction(request,'approve')}>
+                            onClick={async()=>{ const result=await clearLeaveRequest(parseInt(request.id)); if(result.success){setSuccessMessage('Leave request cleared for HR review'); refreshAllData();} else setError(result.message||'Could not clear leave request'); }}>
+                            <ClipboardCheck size={12}/> Clear for HR
+                          </button>
+                        </div>
+                      ) : request.status==='Awaiting HR' && canApproveLeave ? (
+                        <div style={{ display:'flex', alignItems:'center', justifyContent:'flex-end', gap:'0.4rem' }}>
+                          <button style={{ display:'inline-flex', alignItems:'center', gap:'0.3rem', padding:'0.35rem 0.75rem', borderRadius:'7px', border:`1px solid ${T.successBorder}`, background:T.successPale, color:T.success, cursor:'pointer', fontSize:'0.78rem', fontWeight:600, fontFamily:'inherit' }} onClick={()=>handleApprovalAction(request,'approve')}>
                             <Check size={12}/> Approve
                           </button>
                           <OverflowMenu

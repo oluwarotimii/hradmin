@@ -48,12 +48,14 @@ export interface AttendanceRecord {
   date: string;
   check_in_time?: string;
   check_out_time?: string;
-  status: 'present' | 'late' | 'absent' | 'half_day' | 'leave' | 'holiday';
+  status: 'present' | 'late' | 'absent' | 'half_day' | 'leave' | 'holiday' | 'holiday-working' | 'weekend' | 'off' | 'excused' | 'early_departure';
   location_coordinates?: string; // POINT format from backend
   location_address?: string;
   location_verified?: boolean;
   actual_working_hours?: number;
   notes?: string;
+  shift_exception_id?: number | null;
+  worked_branch_id?: number | null;
   created_at: string;
   updated_at: string;
 }

@@ -311,6 +311,7 @@ const ShiftSchedulingView = () => {
     new_end_time: '17:00:00',
     new_break_duration_minutes: 60,
     reason: '',
+    destination_branch_id: undefined,
     status: 'active',
   });
 
@@ -916,7 +917,10 @@ const ShiftSchedulingView = () => {
 
   // ─── Exception handlers ──────────────────────────────────────────────────
   const handleCreateException = async (e: React.FormEvent) => {
-    e.preventDefault(); setLoading(true);
+    e.preventDefault();
+    if (exceptionForm.exception_type === 'branch_posting' && (!exceptionForm.destination_branch_id || !exceptionForm.new_start_time || !exceptionForm.new_end_time)) { setError('Branch posting requires a destination branch and start/end times.'); return; }
+    if (exceptionForm.exception_type === 'site_work' && !exceptionForm.reason.trim()) { setError('Enter the approved site name or address for HR cross-checking.'); return; }
+    setLoading(true);
     try {
       const res = await shiftSchedulingService.createShiftException(exceptionForm);
       if (res.success) { setSuccessMessage('Exception created'); setShowExceptionModal(false); resetExceptionForm(); loadData(); }
@@ -943,7 +947,7 @@ const ShiftSchedulingView = () => {
   };
 
   const resetExceptionForm = () => {
-    setExceptionForm({ user_id: 0, exception_date: new Date().toISOString().split('T')[0], exception_type: 'special_schedule', new_start_time: '09:00:00', new_end_time: '17:00:00', new_break_duration_minutes: 60, reason: '', status: 'active' });
+    setExceptionForm({ user_id: 0, exception_date: new Date().toISOString().split('T')[0], exception_type: 'special_schedule', new_start_time: '09:00:00', new_end_time: '17:00:00', new_break_duration_minutes: 60, reason: '', destination_branch_id: undefined, status: 'active' });
     setEditingException(null); setIsRecurringException(false); setBulkExceptionDates([]);
     setBulkExceptionConfig({ recurrence_pattern: 'weekly', recurrence_days: [], start_date: new Date().toISOString().split('T')[0], end_date: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] });
   };
@@ -1040,7 +1044,7 @@ const ShiftSchedulingView = () => {
     try {
       for (const d of bulkExceptionDates) {
         try {
-          const res = await shiftSchedulingService.createShiftException({ user_id: exceptionForm.user_id, exception_date: d.toISOString().split('T')[0], exception_type: exceptionForm.exception_type, new_start_time: exceptionForm.new_start_time, new_end_time: exceptionForm.new_end_time, new_break_duration_minutes: exceptionForm.new_break_duration_minutes, reason: exceptionForm.reason, status: exceptionForm.status });
+          const res = await shiftSchedulingService.createShiftException({ user_id: exceptionForm.user_id, exception_date: d.toISOString().split('T')[0], exception_type: exceptionForm.exception_type, new_start_time: exceptionForm.new_start_time, new_end_time: exceptionForm.new_end_time, new_break_duration_minutes: exceptionForm.new_break_duration_minutes, reason: exceptionForm.reason, destination_branch_id: exceptionForm.destination_branch_id, status: exceptionForm.status });
           if (res.success) ok++; else fail++;
         } catch { fail++; }
       }
@@ -1700,7 +1704,7 @@ const ShiftSchedulingView = () => {
                   <Td right>
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.4rem' }}>
                       <button style={{ ...btnGhost, color: colors.success, padding: '0.4rem 0.6rem', border: `1px solid ${colors.successBorder}`, borderRadius: '6px', background: colors.successPale }}
-                        onClick={() => { setEditingException(ex); setExceptionForm({ user_id: ex.user_id, exception_date: ex.exception_date, exception_type: ex.exception_type, new_start_time: ex.new_start_time, new_end_time: ex.new_end_time, new_break_duration_minutes: ex.new_break_duration_minutes || 60, reason: ex.reason, status: ex.status }); setShowExceptionModal(true); }}>
+                onClick={() => { setEditingException(ex); setExceptionForm({ user_id: ex.user_id, exception_date: ex.exception_date, exception_type: ex.exception_type, new_start_time: ex.new_start_time, new_end_time: ex.new_end_time, new_break_duration_minutes: ex.new_break_duration_minutes || 60, reason: ex.reason, destination_branch_id: ex.destination_branch_id || undefined, status: ex.status }); setShowExceptionModal(true); }}>
                         <Edit3 size={13} />
                       </button>
                       <button style={{ ...btnGhost, color: colors.danger, padding: '0.4rem 0.6rem', border: `1px solid ${colors.dangerBorder}`, borderRadius: '6px', background: colors.dangerPale }} onClick={() => handleDeleteException(ex.id)}>
@@ -2140,28 +2144,38 @@ const ShiftSchedulingView = () => {
                   onChange={e => {
                     const id = Number(e.target.value);
                     const t = exceptionTypes.find(x => x.id === id);
-                    setExceptionForm({ ...exceptionForm, exception_type_id: id, exception_type: t?.code || 'special_schedule', new_start_time: t?.default_start_time || exceptionForm.new_start_time, new_end_time: t?.default_end_time || exceptionForm.new_end_time, new_break_duration_minutes: t?.default_break_duration || exceptionForm.new_break_duration_minutes });
+                    const noTimes = ['excused', 'site_work', 'day_off'].includes(t?.behavior || '');
+                    setExceptionForm({ ...exceptionForm, exception_type_id: id, exception_type: t?.code || 'special_schedule', new_start_time: noTimes ? '' : (t?.default_start_time || exceptionForm.new_start_time), new_end_time: noTimes ? '' : (t?.default_end_time || exceptionForm.new_end_time), new_break_duration_minutes: t?.default_break_duration || exceptionForm.new_break_duration_minutes });
                   }} required>
                   <option value="">Select Exception Type</option>
                   {exceptionTypes.map(t => <option key={t.id} value={t.id}>{t.name}{t.is_system ? ' (System)' : ''}</option>)}
                 </select>
               </FormField>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.875rem' }}>
+              {exceptionForm.exception_type === 'branch_posting' && (
+                <FormField label="Destination Branch" required hint="This is temporary; the staff member’s home branch remains unchanged.">
+                  <select style={inputStyle} value={exceptionForm.destination_branch_id || ''} onChange={e => setExceptionForm({ ...exceptionForm, destination_branch_id: Number(e.target.value) || undefined })} required>
+                    <option value="">Select destination branch</option>
+                    {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                  </select>
+                </FormField>
+              )}
+
+              {!['travel_excused', 'site_work', 'day_off'].includes(exceptionForm.exception_type) && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.875rem' }}>
                 <FormField label="New Start Time" required>
                   <input style={inputStyle} type="time" value={exceptionForm.new_start_time} onChange={e => setExceptionForm({ ...exceptionForm, new_start_time: e.target.value })} required />
                 </FormField>
                 <FormField label="New End Time" required>
                   <input style={inputStyle} type="time" value={exceptionForm.new_end_time} onChange={e => setExceptionForm({ ...exceptionForm, new_end_time: e.target.value })} required />
                 </FormField>
-              </div>
+              </div>}
 
-              <FormField label="Break Duration (minutes)">
+              {!['travel_excused', 'site_work', 'day_off'].includes(exceptionForm.exception_type) && <FormField label="Break Duration (minutes)">
                 <input style={inputStyle} type="number" value={exceptionForm.new_break_duration_minutes} onChange={e => setExceptionForm({ ...exceptionForm, new_break_duration_minutes: Number(e.target.value) })} min={0} max={180} />
-              </FormField>
+              </FormField>}
 
               <FormField label="Reason" required>
-                <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: '80px' } as React.CSSProperties} value={exceptionForm.reason} onChange={e => setExceptionForm({ ...exceptionForm, reason: e.target.value })} placeholder="Explain why this exception is needed…" rows={3} required />
+                <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: '80px' } as React.CSSProperties} value={exceptionForm.reason} onChange={e => setExceptionForm({ ...exceptionForm, reason: e.target.value })} placeholder={exceptionForm.exception_type === 'site_work' ? 'Required: approved site name/address; GPS coordinates are captured at clock-in' : exceptionForm.exception_type === 'travel_excused' ? 'Travel purpose/destination (excused duty; no punches)' : 'Explain why this exception is needed…'} rows={3} required />
               </FormField>
 
               <FormField label="Status">

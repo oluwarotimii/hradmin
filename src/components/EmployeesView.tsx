@@ -9,8 +9,10 @@ import { EmployeeTable } from "./EmployeeTable";
 import { DepartmentChart } from "./DepartmentChart";
 // Import data functions for employee statistics
 import { getDepartmentStats, getTotalEmployeeCount, getActiveEmployeeCount } from "../data/staffData";
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { getAllStaff } from "../services/staffManagementService";
+
+const DepartmentChart = lazy(() => import("./DepartmentChart").then(module => ({ default: module.DepartmentChart })));
 
 // Main component function for employees view
 export function EmployeesView() {
@@ -145,7 +147,9 @@ export function EmployeesView() {
       {/* Department Distribution Section */}
       <div className="grid grid-cols-1 lg-grid-cols-2 gap-6">
         {/* Department Chart Component */}
-        <DepartmentChart />
+        <Suspense fallback={<div className="card" style={{ minHeight: 270, display: 'grid', placeItems: 'center' }}>Loading department chart…</div>}>
+          <DepartmentChart />
+        </Suspense>
 
         {/* Department Breakdown Card */}
         <div className="card">
