@@ -38,6 +38,7 @@ export function StaffProfileView({ staff, staffOptions = [], onSelectStaff, onBa
   const canAssignUserRole = canManageUsers && canReadUsers && canReadRoles;
 
   const [activeTab, setActiveTab] = useState<'overview' | 'personal' | 'employment' | 'qualifications' | 'records'>('overview');
+  const [activeRecordsTab, setActiveRecordsTab] = useState<'documents' | 'guarantors' | 'leave'>('documents');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -108,6 +109,7 @@ export function StaffProfileView({ staff, staffOptions = [], onSelectStaff, onBa
     setTargetUserRoleId(null);
     setIsEditing(false);
     setActiveTab('overview');
+    setActiveRecordsTab('documents');
     setError(null);
     setSuccessMessage(null);
     setDocuments([]);
@@ -1440,236 +1442,123 @@ export function StaffProfileView({ staff, staffOptions = [], onSelectStaff, onBa
           </div>
         )}
 
-        {/* Guarantors Tab */}
+        {/* Staff records: focused sub-tabs keep documents, guarantors, and leave easy to scan. */}
         {activeTab === 'records' && (
-          <GuarantorForm 
-            staffId={staff.id} 
-            onSuccess={() => {
-              // Optionally refresh staff data if needed
-              console.log('Guarantors updated');
-            }} 
-          />
-        )}
-
-        {/* Leave History Tab */}
-        {activeTab === 'records' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-lg font-semibold flex items-center gap-2" style={{ color: T.text }}>
-                <CalendarClock className="w-5 h-5" style={{ color: T.primary }} />
-                Leave History
-              </h4>
-              <p style={{ fontSize: '0.82rem', color: T.textMuted, margin: 0 }}>
-                {leaveHistory.length} request{leaveHistory.length !== 1 ? 's' : ''} total
-              </p>
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
+              <div>
+                <h3 style={{ margin: 0, color: T.text, fontSize: '1rem', fontWeight: 700 }}>Staff records</h3>
+                <p style={{ margin: '4px 0 0', color: T.textMuted, fontSize: '.82rem' }}>Documents, guarantor details, and leave history for this staff member.</p>
+              </div>
+              {activeRecordsTab === 'documents' && (
+                <button type="button" className="btn btn-primary flex items-center gap-2" onClick={() => setShowUploadModal(true)} disabled={isEditing}>
+                  <Upload className="w-4 h-4" /> Upload document
+                </button>
+              )}
             </div>
 
-            {leaveHistoryLoading ? (
-              <div className="text-center py-16">
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 mx-auto" style={{ borderColor: T.primary }}></div>
-                <p style={{ color: T.textMuted, marginTop: '1rem' }}>Loading leave history...</p>
-              </div>
-            ) : leaveHistory.length === 0 ? (
-              <div className="text-center py-16" style={{ backgroundColor: T.surfaceAlt, borderRadius: '1rem' }}>
-                <CalendarClock className="w-12 h-12 mx-auto mb-3" style={{ color: T.textMuted }} />
-                <p style={{ fontWeight: 600, color: T.text, margin: 0 }}>No leave requests yet</p>
-                <p style={{ fontSize: '0.85rem', color: T.textMuted, marginTop: '0.25rem' }}>
-                  Every leave request this staff member submits will show up here.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {leaveHistory.map((req) => {
-                  const tone: BadgeTone = req.status === 'Approved' ? 'success'
-                    : req.status === 'Rejected' ? 'danger'
-                    : req.status === 'Pending' ? 'warning'
-                    : req.status === 'Cancelled' ? 'neutral'
-                    : 'primary';
-                  return (
-                    <div key={req.id} className="p-4" style={{ backgroundColor: T.surfaceAlt, border: `1px solid ${T.border}`, borderRadius: '0.65rem' }}>
-                      <div className="flex items-center justify-between flex-wrap gap-2">
-                        <div>
-                          <p style={{ fontWeight: 700, color: T.text, margin: 0, fontSize: '0.92rem' }}>{req.leaveType} Leave</p>
-                          <p style={{ fontSize: '0.8rem', color: T.textSub, margin: '0.2rem 0 0' }}>
-                            {new Date(req.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                            {' → '}
-                            {new Date(req.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                            {' · '}{req.duration} day{req.duration > 1 ? 's' : ''}
-                          </p>
-                        </div>
-                        <StatusBadge label={req.status} tone={tone} />
-                      </div>
-                      {req.reason && (
-                        <p style={{ fontSize: '0.84rem', color: T.textSub, marginTop: '0.6rem', marginBottom: 0 }}>
-                          <strong style={{ color: T.text }}>Reason:</strong> {req.reason}
-                        </p>
-                      )}
-                      {req.status === 'Rejected' && req.rejectionReason && (
-                        <p style={{ fontSize: '0.84rem', color: T.danger, marginTop: '0.4rem', marginBottom: 0 }}>
-                          <strong>Rejection reason:</strong> {req.rejectionReason}
-                        </p>
-                      )}
-                      <p style={{ fontSize: '0.72rem', color: T.textMuted, marginTop: '0.5rem', marginBottom: 0 }}>
-                        Requested {req.requestedAt ? new Date(req.requestedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
-                        {req.status !== 'Pending' && req.reviewedAt ? ` · Reviewed ${new Date(req.reviewedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Documents Tab */}
-        {activeTab === 'records' && (
-          <div className="space-y-6">
-            <div>
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h4 className="text-xl font-bold flex items-center gap-2" style={{ color: T.text }}>
-                    <FileText className="w-6 h-6" style={{ color: T.primary }} />
-                    Staff Documents
-                  </h4>
-                  <p className="text-sm text-muted" style={{ marginTop: '0.25rem' }}>
-                    {documents.length} document{documents.length !== 1 ? 's' : ''} uploaded
-                  </p>
-                </div>
-                <button
-                  className="btn btn-primary flex items-center gap-2"
-                  onClick={() => setShowUploadModal(true)}
-                  disabled={isEditing}
-                  style={{ padding: '0.75rem 1.5rem' }}
-                >
-                  <Upload className="w-4 h-4" />
-                  Upload Document
-                </button>
-              </div>
-
-              {documentsLoading ? (
-                <div className="text-center py-16">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-                  <p className="text-muted mt-4">Loading documents...</p>
-                </div>
-              ) : documents.length === 0 ? (
-                <div className="text-center py-16" style={{ backgroundColor: T.surfaceAlt, borderRadius: '1rem' }}>
-                  <FileText className="w-16 h-16 text-muted mx-auto mb-4" />
-                  <p className="text-lg font-medium text-gray-900 mb-2">No documents uploaded</p>
-                  <p className="text-sm text-muted mb-6">Upload documents like ID, certificates, resumes, etc.</p>
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => setShowUploadModal(true)}
-                    style={{ padding: '0.75rem 1.5rem' }}
-                  >
-                    <Upload className="w-4 h-4 mr-2" />
-                    Upload Your First Document
+            <div role="tablist" aria-label="Staff records" style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: 4, background: T.surfaceAlt, border: `1px solid ${T.border}`, borderRadius: 10, width: 'fit-content', maxWidth: '100%' }}>
+              {([
+                { id: 'documents', label: 'Documents', count: documents.length, icon: FileText },
+                { id: 'guarantors', label: 'Guarantors', count: null, icon: Users },
+                { id: 'leave', label: 'Leave history', count: leaveHistory.length, icon: CalendarClock },
+              ] as const).map((tab) => {
+                const Icon = tab.icon;
+                const selected = activeRecordsTab === tab.id;
+                return (
+                  <button key={tab.id} type="button" role="tab" aria-selected={selected} onClick={() => setActiveRecordsTab(tab.id)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 7, border: `1px solid ${selected ? T.primaryBorder : 'transparent'}`, borderRadius: 7, padding: '8px 11px', whiteSpace: 'nowrap', background: selected ? T.surface : 'transparent', color: selected ? T.primary : T.textSub, boxShadow: selected ? '0 1px 2px rgba(15,23,42,.06)' : 'none', font: 'inherit', fontSize: '.8rem', fontWeight: 650, cursor: 'pointer' }}>
+                    <Icon size={15} /> {tab.label}
+                    {tab.count !== null && <span style={{ minWidth: 20, padding: '1px 6px', borderRadius: 999, background: selected ? T.primaryPale : T.surface, color: selected ? T.primary : T.textMuted, fontSize: '.7rem', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{tab.count}</span>}
                   </button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {/* Document Categories */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                    {['ID Document', 'Resume/CV', 'Certificate', 'Reference Letter', 'Medical Report', 'Training Certificate'].map((type) => {
-                      const count = documents.filter(d => d.document_type === type).length;
+                );
+              })}
+            </div>
+
+            {activeRecordsTab === 'documents' && (
+              <div role="tabpanel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {documentsLoading ? (
+                  <div className="text-center py-16"><div className="animate-spin rounded-full h-10 w-10 border-b-2 mx-auto" style={{ borderColor: T.primary }} /><p style={{ color: T.textMuted, marginTop: 12 }}>Loading staff documents…</p></div>
+                ) : documents.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '42px 20px', background: T.surfaceAlt, border: `1px dashed ${T.border}`, borderRadius: 10 }}>
+                    <div style={{ width: 46, height: 46, margin: '0 auto 12px', borderRadius: 12, display: 'grid', placeItems: 'center', color: T.primary, background: T.primaryPale }}><FileText size={22} /></div>
+                    <h4 style={{ margin: 0, color: T.text, fontSize: '.95rem', fontWeight: 700 }}>No documents uploaded</h4>
+                    <p style={{ margin: '5px 0 14px', color: T.textMuted, fontSize: '.82rem' }}>Keep staff identification, certificates, and other HR files together here.</p>
+                    <button type="button" className="btn btn-primary" onClick={() => setShowUploadModal(true)} disabled={isEditing}><Upload size={15} /> Upload first document</button>
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 330px), 1fr))', gap: 12 }}>
+                    {documents.map((doc) => {
+                      const tone = getDocumentTypeColor(doc.document_type || 'Other');
+                      const fileKind = (doc.mime_type || 'File').split('/').pop()?.toUpperCase() || 'FILE';
                       return (
-                        <div 
-                          key={type}
-                          className="p-3 rounded-lg border text-center"
-                          style={{ 
-                            backgroundColor: count > 0 ? getDocumentTypeColor(type).bg : T.surfaceAlt,
-                            borderColor: count > 0 ? getDocumentTypeColor(type).border : T.border
-                          }}
-                        >
-                          <p className="text-xs font-semibold" style={{ color: count > 0 ? getDocumentTypeColor(type).text : T.textSub }}>
-                            {type}
-                          </p>
-                          <p className="text-lg font-bold mt-1" style={{ color: count > 0 ? getDocumentTypeColor(type).text : T.textMuted }}>
-                            {count}
-                          </p>
-                        </div>
+                        <article key={doc.id} style={{ display: 'flex', flexDirection: 'column', gap: 13, padding: 15, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 11 }}>
+                            <div style={{ width: 38, height: 38, flex: '0 0 38px', display: 'grid', placeItems: 'center', borderRadius: 9, color: tone.text, background: tone.bg }}><FileType size={18} /></div>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <p title={doc.document_name} style={{ margin: 0, color: T.text, fontSize: '.85rem', lineHeight: 1.4, fontWeight: 650, overflowWrap: 'anywhere' }}>{doc.document_name}</p>
+                              <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                                <span style={{ padding: '2px 8px', borderRadius: 999, background: tone.bg, border: `1px solid ${tone.border}`, color: tone.text, fontSize: '.68rem', fontWeight: 650 }}>{doc.document_type || 'Other'}</span>
+                                <span style={{ color: T.textMuted, fontSize: '.68rem', textTransform: 'uppercase' }}>{fileKind}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, color: T.textMuted, fontSize: '.72rem', borderTop: `1px solid ${T.border}`, paddingTop: 10 }}>
+                            <span>Uploaded {formatDate(doc.uploaded_at)}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{(Number(doc.file_size || 0) / 1024).toFixed(1)} KB</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                            <button type="button" className="btn btn-sm btn-outline flex items-center gap-1" onClick={() => setViewingDocument(doc)} title={`View ${doc.document_name}`}><Eye size={13} /> View</button>
+                            <button type="button" className="btn btn-sm btn-outline flex items-center gap-1" onClick={() => handleDownloadDocument(doc)} title={`Download ${doc.document_name}`}><Download size={13} /> Download</button>
+                            <button type="button" className="btn btn-sm btn-outline red flex items-center gap-1" onClick={() => handleDeleteDocument(doc.id, doc.document_name)} title={`Delete ${doc.document_name}`}><Trash2 size={13} /> Delete</button>
+                          </div>
+                        </article>
                       );
                     })}
                   </div>
+                )}
+              </div>
+            )}
 
-                  {/* Documents Table */}
-                  <div className="border border-gray-200 rounded-lg overflow-hidden">
-                    <table className="w-full">
-                      <thead style={{ backgroundColor: T.surfaceAlt }}>
-                        <tr>
-                          <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700">Document Type</th>
-                          <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700">File Name</th>
-                          <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700">Upload Date</th>
-                          <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700">Size</th>
-                          <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-200">
-                        {documents.map((doc) => (
-                          <tr key={doc.id} className="hover:bg-gray-50 transition-colors">
-                            <td className="py-4 px-6">
-                              <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold"
-                                style={{
-                                  backgroundColor: getDocumentTypeColor(doc.document_type).bg,
-                                  color: getDocumentTypeColor(doc.document_type).text,
-                                  border: `1px solid ${getDocumentTypeColor(doc.document_type).border}`
-                                }}>
-                                {doc.document_type}
-                              </span>
-                            </td>
-                            <td className="py-4 px-6">
-                              <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#dbeafe' }}>
-                                  <FileType className="w-5 h-5 text-blue-600" />
-                                </div>
-                                <div>
-                                  <p className="font-medium text-sm text-gray-900">{doc.document_name}</p>
-                                  <p className="text-xs text-muted uppercase">{doc.mime_type.split('/')[1]}</p>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-4 px-6 text-sm text-gray-600">
-                              {formatDate(doc.uploaded_at)}
-                            </td>
-                            <td className="py-4 px-6">
-                              <span className="text-sm text-gray-600">{(doc.file_size / 1024).toFixed(1)} KB</span>
-                            </td>
-                            <td className="py-4 px-6">
-                              <div className="flex items-center gap-2">
-                                <button
-                                  className="btn btn-sm btn-outline flex items-center gap-1"
-                                  onClick={() => setViewingDocument(doc)}
-                                  title="View"
-                                >
-                                  <Eye className="w-3 h-3" />
-                                  <span className="hidden sm:inline">View</span>
-                                </button>
-                                <button
-                                  className="btn btn-sm btn-outline flex items-center gap-1"
-                                  onClick={() => handleDownloadDocument(doc)}
-                                  title="Download"
-                                >
-                                  <Download className="w-3 h-3" />
-                                  <span className="hidden sm:inline">Download</span>
-                                </button>
-                                <button
-                                  className="btn btn-sm btn-outline red flex items-center gap-1"
-                                  onClick={() => handleDeleteDocument(doc.id, doc.document_name)}
-                                  title="Delete"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                  <span className="hidden sm:inline">Delete</span>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+            {activeRecordsTab === 'guarantors' && (
+              <div role="tabpanel" style={{ minWidth: 0 }}>
+                <GuarantorForm staffId={staff.id} onSuccess={() => { /* The guarantor component refreshes its live list after changes. */ }} />
+              </div>
+            )}
+
+            {activeRecordsTab === 'leave' && (
+              <div role="tabpanel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                  <div><h4 style={{ margin: 0, color: T.text, fontSize: '.92rem', fontWeight: 700 }}>Leave history</h4><p style={{ margin: '3px 0 0', color: T.textMuted, fontSize: '.78rem' }}>Requests and their latest recorded status.</p></div>
+                  <span style={{ padding: '4px 9px', borderRadius: 999, background: T.surfaceAlt, border: `1px solid ${T.border}`, color: T.textSub, fontSize: '.73rem', fontWeight: 600 }}>{leaveHistory.length} request{leaveHistory.length === 1 ? '' : 's'}</span>
                 </div>
-              )}
-            </div>
-          </div>
+                {leaveHistoryLoading ? (
+                  <div className="text-center py-16"><div className="animate-spin rounded-full h-10 w-10 border-b-2 mx-auto" style={{ borderColor: T.primary }} /><p style={{ color: T.textMuted, marginTop: 12 }}>Loading leave history…</p></div>
+                ) : leaveHistory.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '40px 20px', background: T.surfaceAlt, border: `1px dashed ${T.border}`, borderRadius: 10 }}><CalendarClock size={26} style={{ color: T.textMuted, marginBottom: 8 }} /><p style={{ fontWeight: 650, color: T.text, margin: 0, fontSize: '.88rem' }}>No leave requests yet</p><p style={{ fontSize: '.8rem', color: T.textMuted, margin: '4px 0 0' }}>Submitted leave requests will appear here.</p></div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 330px), 1fr))', gap: 10 }}>
+                    {leaveHistory.map((req) => {
+                      const tone: BadgeTone = req.status === 'Approved' ? 'success' : req.status === 'Rejected' ? 'danger' : req.status === 'Pending' ? 'warning' : req.status === 'Cancelled' ? 'neutral' : 'primary';
+                      return (
+                        <article key={req.id} style={{ padding: 14, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10 }}>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                            <div style={{ minWidth: 0 }}><h5 style={{ margin: 0, color: T.text, fontSize: '.86rem', fontWeight: 700 }}>{req.leaveType} leave</h5><p style={{ margin: '4px 0 0', color: T.textSub, fontSize: '.78rem' }}>{new Date(req.startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} – {new Date(req.endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p></div>
+                            <StatusBadge label={req.status} tone={tone} />
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12, paddingTop: 9, borderTop: `1px solid ${T.border}`, color: T.textMuted, fontSize: '.72rem' }}>
+                            <span>{req.duration} day{req.duration === 1 ? '' : 's'}{req.requestedAt ? ` · Requested ${new Date(req.requestedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</span>
+                            {req.reviewedAt && req.status !== 'Pending' && <span>Reviewed {new Date(req.reviewedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>}
+                          </div>
+                          {req.reason && <p style={{ margin: '10px 0 0', color: T.textSub, fontSize: '.78rem', lineHeight: 1.5 }}><strong style={{ color: T.text }}>Reason:</strong> {req.reason}</p>}
+                          {req.status === 'Rejected' && req.rejectionReason && <p style={{ margin: '6px 0 0', color: T.danger, fontSize: '.78rem', lineHeight: 1.5 }}><strong>Rejection reason:</strong> {req.rejectionReason}</p>}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
         )}
       </div>
 

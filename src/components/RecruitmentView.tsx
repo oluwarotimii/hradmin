@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { AlertCircle, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, LockKeyhole, MapPin, Plus, RefreshCw, Search, Users, X } from 'lucide-react';
+import { AlertCircle, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Copy, ExternalLink, LockKeyhole, MapPin, Plus, RefreshCw, Search, Users, X } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { getAllDepartments, Department } from '../services/departmentManagementService';
 import { CreateJobOpeningInput, getJobOpenings, JobOpening, JobOpeningPage, createJobOpening } from '../services/recruitmentService';
@@ -65,6 +65,7 @@ const RecruitmentView = () => {
   const [page, setPage] = useState(1);
   const [form, setForm] = useState<CreateJobOpeningInput>(emptyForm);
   const [pipelineOpening, setPipelineOpening] = useState<JobOpening | null>(null);
+  const [pipelineStats, setPipelineStats] = useState({ applicants: 0, lateStage: 0, hired: 0 });
   const [postingOpening, setPostingOpening] = useState<JobOpening | null>(null);
   const [postingForm, setPostingForm] = useState({ description: '', closing_date: '', application_deadline: '', show_salary_range: false });
 
@@ -76,12 +77,21 @@ const RecruitmentView = () => {
     setLoading(true);
     setError('');
     const result = await getJobOpenings({ page, limit: 20, status: statusFilter || undefined, search: search || undefined });
-    if (result.success && result.result) setOpeningPage(result.result);
+    if (result.success && result.result) {
+      setOpeningPage(result.result);
+      setPipelineOpening(current => current && result.result!.openings.some(opening => opening.id === current.id)
+        ? result.result!.openings.find(opening => opening.id === current.id) || current
+        : result.result!.openings[0] || null);
+    }
     else setError(result.message || 'Could not load job openings');
     setLoading(false);
   }, [canRead, page, search, statusFilter]);
 
   useEffect(() => { void loadOpenings(); }, [loadOpenings]);
+
+  useEffect(() => {
+    setPipelineStats({ applicants: 0, lateStage: 0, hired: 0 });
+  }, [pipelineOpening?.id]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -183,21 +193,48 @@ const RecruitmentView = () => {
   const openings = openingPage?.openings || [];
   const pagination = openingPage?.pagination;
 
+  const visibleOpenings = openings;
+  const activeOpeningsCount = openings.filter(opening => opening.status === 'open').length;
+  const publicAdsCount = openings.reduce((sum, opening) => sum + (Number(opening.active_postings_count) || 0), 0);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', color: T.text }}>
-      <section style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', padding: '1.15rem 1.25rem', border: `1px solid ${T.border}`, borderRadius: 14, background: T.surface }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '.8rem' }}>
-          <span style={{ display: 'grid', placeItems: 'center', width: 42, height: 42, borderRadius: 12, background: T.primaryPale, color: T.primary }}><BriefcaseBusiness size={20} /></span>
-          <div>
-            <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 750 }}>Internal job openings</h2>
-            <p style={{ margin: '.25rem 0 0', color: T.textMuted, fontSize: '.8rem' }}>Manage the roles you are hiring for. Openings stay private until you create a public posting.</p>
-          </div>
+    <div className="recruitment-shell" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', color: T.text }}>
+      <style>{`
+        .recruitment-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+        .recruitment-workspace{display:grid;grid-template-columns:minmax(255px,310px) minmax(0,1fr);gap:14px;align-items:start}
+        .recruitment-opening-list{display:flex;flex-direction:column;gap:8px;padding:10px;max-height:680px;overflow:auto}
+        .recruitment-opening-card{width:100%;text-align:left;cursor:pointer;transition:border-color .12s,background .12s}
+        .recruitment-opening-card:hover{border-color:${T.borderStrong}!important;background:${T.surfaceAlt}!important}
+        .recruitment-opening-card.selected{border-color:${T.primary}!important;background:${T.primaryPale}!important;box-shadow:inset 3px 0 0 ${T.primary}}
+        .recruitment-right{display:flex;flex-direction:column;gap:12px;min-width:0}
+        @media(max-width:1000px){.recruitment-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.recruitment-workspace{grid-template-columns:1fr}.recruitment-opening-list{max-height:340px}}
+        @media(max-width:520px){.recruitment-kpis{grid-template-columns:1fr}.recruitment-shell{gap:.75rem!important}}
+      `}</style>
+      <header style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 2 }}>
+        <div><div style={{ color: T.primary, fontSize: '.68rem', fontWeight: 750, letterSpacing: '.08em', textTransform: 'uppercase', marginBottom: 4 }}>People · Recruitment</div>
+          <h1 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 700, letterSpacing: '-.02em', color: T.text }}>Recruitment &amp; Hiring Pipeline</h1>
+          <p style={{ margin: '4px 0 0', color: T.textMuted, fontSize: '.82rem' }}>Manage job openings, review applicant pipelines, record stage decisions, and log interview notes.</p>
         </div>
-        {canCreate && (
-          <button className="btn btn-primary" onClick={() => { setError(''); setShowCreate(true); }}>
-            <Plus size={16} /> New internal opening
-          </button>
-        )}
+        <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
+          <button type="button" className="btn btn-outline" onClick={async () => {
+            const careersUrl = `${window.location.origin}/careers`;
+            try { await navigator.clipboard.writeText(careersUrl); setNotice('Public careers portal link copied.'); }
+            catch { setNotice(`Public careers portal: ${careersUrl}`); }
+          }}><Copy size={14}/> Copy Public Careers Link</button>
+          {canCreate && <button className="btn btn-primary" onClick={() => { setError(''); setShowCreate(true); }}><Plus size={15} /> New Opening</button>}
+        </div>
+      </header>
+
+      <section className="recruitment-kpis" aria-label="Recruitment overview">
+        {[
+          { label: 'Active openings', value: activeOpeningsCount, detail: 'In current results', icon: BriefcaseBusiness, tone: T.primary },
+          { label: 'Public job ads', value: publicAdsCount, detail: 'In current results', icon: ExternalLink, tone: '#0369a1' },
+          { label: 'Applicants · selected role', value: pipelineStats.applicants, detail: pipelineOpening?.title || 'Select an opening', icon: Users, tone: T.primary },
+          { label: 'Hired · selected role', value: pipelineStats.hired, detail: `${pipelineStats.lateStage} in interview or offer`, icon: CheckCircle2, tone: T.success },
+        ].map(item => { const Icon = item.icon; return <article key={item.label} style={{ display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'12px 15px',background:T.surface,border:`1px solid ${T.border}`,borderRadius:9,minWidth:0 }}>
+          <div style={{minWidth:0}}><div style={{fontSize:'.68rem',fontWeight:650,color:T.textMuted,textTransform:'uppercase',letterSpacing:'.035em'}}>{item.label}</div><div style={{fontSize:'1.3rem',fontWeight:750,color:item.tone,fontVariantNumeric:'tabular-nums',lineHeight:1.35}}>{item.value}</div><div title={item.detail} style={{fontSize:'.69rem',color:T.textMuted,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{item.detail}</div></div>
+          <span style={{width:34,height:34,display:'grid',placeItems:'center',borderRadius:9,background:T.surfaceAlt,color:item.tone,flex:'none'}}><Icon size={17}/></span>
+        </article>; })}
       </section>
 
       {notice && (
@@ -214,70 +251,40 @@ const RecruitmentView = () => {
         </div>
       )}
 
-      <section style={{ overflow: 'hidden', border: `1px solid ${T.border}`, borderRadius: 14, background: T.surface }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '.8rem', padding: '1rem 1.1rem', borderBottom: `1px solid ${T.border}` }}>
-          <div>
-            <h3 style={{ margin: 0, fontSize: '.9rem', fontWeight: 750 }}>Openings</h3>
-            <p style={{ margin: '.2rem 0 0', color: T.textMuted, fontSize: '.74rem' }}>{pagination?.totalItems ?? 0} internal {pagination?.totalItems === 1 ? 'role' : 'roles'}</p>
+      <section className="recruitment-workspace">
+        <aside style={{ overflow:'hidden',border:`1px solid ${T.border}`,borderRadius:10,background:T.surface }}>
+          <div style={{padding:'13px 14px',borderBottom:`1px solid ${T.border}`,display:'grid',gap:9}}>
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}><h2 style={{margin:0,fontSize:'.88rem',fontWeight:700}}>Job openings</h2><span style={{padding:'2px 8px',borderRadius:99,background:T.surfaceAlt,border:`1px solid ${T.border}`,fontSize:'.7rem',fontVariantNumeric:'tabular-nums'}}>{visibleOpenings.length}</span></div>
+            <label style={{position:'relative'}}><Search size={14} style={{position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',color:T.textMuted}}/><input value={searchInput} onChange={event=>setSearchInput(event.target.value)} placeholder="Search role or department…" aria-label="Search job openings" style={{width:'100%',height:35,padding:'0 10px 0 30px',border:`1px solid ${T.borderStrong}`,borderRadius:7,font:'inherit',fontSize:'.76rem'}}/></label>
+            <select value={statusFilter} onChange={event=>{setPage(1);setStatusFilter(event.target.value)}} aria-label="Filter by opening status" style={{height:34,padding:'0 8px',border:`1px solid ${T.borderStrong}`,borderRadius:7,background:T.surface,color:T.textSub,font:'inherit',fontSize:'.74rem'}}><option value="">All opening statuses</option>{Object.entries(statusLabel).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.55rem' }}>
-            <label style={{ position: 'relative', display: 'block' }}>
-              <Search size={15} style={{ position: 'absolute', left: '.65rem', top: '50%', transform: 'translateY(-50%)', color: T.textMuted }} />
-              <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Search openings" style={{ width: 220, maxWidth: '60vw', padding: '.55rem .7rem .55rem 2rem', border: `1px solid ${T.borderStrong}`, borderRadius: 8, font: 'inherit', fontSize: '.78rem' }} />
-            </label>
-            <select value={statusFilter} onChange={event => { setPage(1); setStatusFilter(event.target.value); }} aria-label="Filter by opening status" style={{ padding: '.55rem .65rem', border: `1px solid ${T.borderStrong}`, borderRadius: 8, background: T.surface, color: T.textSub, font: 'inherit', fontSize: '.78rem' }}>
-              <option value="">All statuses</option>
-              {Object.entries(statusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-            <button className="btn btn-outline btn-sm" onClick={() => void loadOpenings()} aria-label="Refresh openings"><RefreshCw size={14} /></button>
-          </div>
-        </div>
+          {loading ? <div style={{padding:32,textAlign:'center',color:T.textMuted,fontSize:'.78rem'}}><RefreshCw size={15} className="animate-spin"/> Loading openings…</div> : visibleOpenings.length===0 ? <div style={{padding:'34px 16px',textAlign:'center',color:T.textMuted,fontSize:'.76rem'}}>{openings.length?'No openings match these filters.':'No openings yet. Create one to start hiring.'}{!openings.length&&canCreate&&<div style={{marginTop:12}}><button className="btn btn-primary btn-sm" onClick={()=>setShowCreate(true)}><Plus size={14}/> New opening</button></div>}</div> : <div className="recruitment-opening-list">
+            {visibleOpenings.map(opening=>{const tone=statusTone[opening.status];const selected=pipelineOpening?.id===opening.id;return <button type="button" key={opening.id} onClick={()=>{setPipelineOpening(opening);setPipelineStats({applicants:0,lateStage:0,hired:0})}} className={`recruitment-opening-card${selected?' selected':''}`} style={{padding:'11px 12px',border:`1px solid ${T.border}`,borderRadius:8,background:T.surface,color:T.text}}>
+              <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:7}}><strong style={{fontSize:'.8rem',lineHeight:1.35}}>{opening.title}</strong><span style={{flex:'none',padding:'2px 7px',borderRadius:99,background:tone.background,color:tone.color,fontSize:'.64rem',fontWeight:700}}>{statusLabel[opening.status]}</span></div>
+              <div style={{marginTop:4,color:T.textMuted,fontSize:'.7rem'}}>{opening.department_name||'Unassigned department'} · {opening.location||opening.branch_name||'Location not set'}</div>
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:9,paddingTop:8,borderTop:`1px solid ${T.border}`,fontSize:'.68rem',color:T.textSub}}><span style={{display:'inline-flex',alignItems:'center',gap:4}}>{Number(opening.active_postings_count)>0?<ExternalLink size={12}/>:<LockKeyhole size={12}/>} {Number(opening.active_postings_count)>0?'Active public ad':'No active public ad'}</span><span>{opening.headcount} position{opening.headcount===1?'':'s'}</span></div>
+            </button>})}
+          </div>}
+          {pagination&&pagination.totalPages>1&&<div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'8px 11px',borderTop:`1px solid ${T.border}`,color:T.textMuted,fontSize:'.7rem'}}><span>Page {pagination.currentPage} of {pagination.totalPages}</span><div style={{display:'flex',gap:5}}><button className="btn btn-outline btn-sm" disabled={page<=1} onClick={()=>setPage(current=>Math.max(1,current-1))} aria-label="Previous page"><ChevronLeft size={14}/></button><button className="btn btn-outline btn-sm" disabled={page>=pagination.totalPages} onClick={()=>setPage(current=>current+1)} aria-label="Next page"><ChevronRight size={14}/></button></div></div>}
+        </aside>
 
-        {loading ? (
-          <div style={{ minHeight: 180, display: 'grid', placeItems: 'center', color: T.textMuted, fontSize: '.82rem' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: '.5rem' }}><RefreshCw size={15} className="animate-spin" /> Loading openings…</span></div>
-        ) : openings.length === 0 ? (
-          <div style={{ minHeight: 230, display: 'grid', placeItems: 'center', padding: '2rem', textAlign: 'center' }}>
-            <div>
-              <span style={{ display: 'grid', placeItems: 'center', width: 48, height: 48, margin: '0 auto .75rem', borderRadius: 14, background: T.surfaceAlt, color: T.textMuted }}><BriefcaseBusiness size={22} /></span>
-              <p style={{ margin: '0 0 .3rem', fontWeight: 700, fontSize: '.88rem' }}>No job openings found</p>
-              <p style={{ margin: '0 0 .9rem', color: T.textMuted, fontSize: '.78rem' }}>{search || statusFilter ? 'Try changing your search or status filter.' : 'Create a private opening first. You can publish a separate public job ad later.'}</p>
-              {!search && !statusFilter && canCreate && <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}><Plus size={14} /> New internal opening</button>}
-            </div>
-          </div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,360px),1fr))', gap: '.9rem', padding: '1rem' }}>
-              {openings.map(opening => {
-                const tone = statusTone[opening.status];
-                return <article key={opening.id} style={{ display:'flex', flexDirection:'column', gap:'.9rem', padding:'1rem', border:`1px solid ${T.border}`, borderRadius:12, background:T.surface, minWidth:0 }}>
-                  <div style={{ display:'flex', alignItems:'flex-start', gap:'.7rem' }}>
-                    <span style={{ display:'grid', placeItems:'center', width:38, height:38, borderRadius:11, background:T.primaryPale, color:T.primary, flex:'none' }}><BriefcaseBusiness size={18}/></span>
-                    <div style={{ flex:1, minWidth:0 }}><div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'.5rem' }}><h4 style={{ margin:0, fontSize:'.9rem', fontWeight:750, color:T.text }}>{opening.title}</h4><span style={{ flex:'none', padding:'.25rem .55rem', borderRadius:99, background:tone.background, color:tone.color, fontSize:'.68rem', fontWeight:750 }}>{statusLabel[opening.status]}</span></div><div style={{ marginTop:'.25rem', color:T.textMuted, fontSize:'.7rem' }}>Created {opening.created_at ? new Date(opening.created_at).toLocaleDateString() : '—'}</div></div>
-                  </div>
-                  <div style={{ display:'grid', gridTemplateColumns:'repeat(2,minmax(0,1fr))', gap:'.5rem' }}>
-                    {[['Department', opening.department_name || 'Unassigned'], ['Location', opening.location || opening.branch_name || 'Not set'], ['Hiring', `${opening.headcount} position${opening.headcount === 1 ? '' : 's'}`], ['Public ad', Number(opening.active_postings_count) > 0 ? `${opening.active_postings_count} active` : 'Private']].map(([label,value])=><div key={label} style={{ padding:'.55rem .65rem', borderRadius:8, background:T.surfaceAlt }}><div style={{ fontSize:'.65rem', color:T.textMuted, marginBottom:'.15rem' }}>{label}</div><div style={{ fontSize:'.76rem', color:T.text, fontWeight:650, display:'flex', alignItems:'center', gap:'.25rem' }}>{label==='Location'&&<MapPin size={12}/ >}{label==='Hiring'&&<Users size={12}/ >}{label==='Public ad'&&Number(opening.active_postings_count)===0&&<LockKeyhole size={12}/ >}{value}</div></div>)}
-                  </div>
-                  <div style={{display:'flex',gap:'.4rem',alignItems:'center',flexWrap:'wrap',paddingTop:'.2rem',borderTop:`1px solid ${T.border}`}}>
-                    {canReadApplications && <button className="btn btn-outline btn-sm" onClick={()=>setPipelineOpening(opening)} title="Open candidate pipeline"><Users size={14}/> Pipeline</button>}
-                    {opening.latest_active_posting_id && <button className="btn btn-outline btn-sm" onClick={()=>window.open(getPublicJobUrl(opening.latest_active_posting_id!), '_blank', 'noopener,noreferrer')} title="Open public job page">Public link</button>}
-                    {opening.latest_active_posting_id && canManagePosting && <button className="btn btn-outline btn-sm" onClick={()=>void closePosting(opening)} title="Close public job ad">Close ad</button>}
-                    {canUpdateOpening && opening.status==='open' && <button className="btn btn-outline btn-sm" onClick={()=>void changeOpeningStatus(opening,'on_hold')}>Put on hold</button>}
-                    {canUpdateOpening && opening.status==='on_hold' && <button className="btn btn-outline btn-sm" onClick={()=>void changeOpeningStatus(opening,'open')}>Resume</button>}
-                    {canPublish && opening.status==='open' && <button className="btn btn-outline btn-sm" onClick={()=>{setPostingOpening(opening);setPostingForm({description:'',closing_date:'',application_deadline:'',show_salary_range:false})}} title="Create public job advertisement"><Plus size={14}/> Publish</button>}
-                  </div>
-                </article>;
-              })}
-          </div>
-        )}
-
-        {pagination && pagination.totalPages > 1 && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '.7rem 1rem', borderTop: `1px solid ${T.border}`, color: T.textMuted, fontSize: '.75rem' }}>
-            <span>Page {pagination.currentPage} of {pagination.totalPages}</span>
-            <div style={{ display: 'flex', gap: '.4rem' }}>
-              <button className="btn btn-outline btn-sm" disabled={page <= 1} onClick={() => setPage(current => Math.max(1, current - 1))} aria-label="Previous page"><ChevronLeft size={15} /></button>
-              <button className="btn btn-outline btn-sm" disabled={page >= pagination.totalPages} onClick={() => setPage(current => current + 1)} aria-label="Next page"><ChevronRight size={15} /></button>
-            </div>
-          </div>
-        )}
+        <main className="recruitment-right">
+          {!pipelineOpening ? <section style={{minHeight:300,display:'grid',placeItems:'center',padding:24,textAlign:'center',background:T.surface,border:`1px solid ${T.border}`,borderRadius:10,color:T.textMuted}}>{loading?<span><RefreshCw size={16} className="animate-spin"/> Loading recruitment workspace…</span>:<span>Select or create an opening to view its candidate pipeline.</span>}</section> : <>
+            <section style={{padding:'15px 17px',background:T.surface,border:`1px solid ${T.border}`,borderRadius:10}}>
+              <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:14,flexWrap:'wrap'}}><div style={{minWidth:0}}><div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}><h2 style={{margin:0,fontSize:'1.05rem',fontWeight:700,letterSpacing:'-.015em'}}>{pipelineOpening.title}</h2><span style={{padding:'3px 8px',borderRadius:99,background:statusTone[pipelineOpening.status].background,color:statusTone[pipelineOpening.status].color,fontSize:'.68rem',fontWeight:700}}>{statusLabel[pipelineOpening.status]}</span></div><div style={{display:'flex',gap:'7px 12px',flexWrap:'wrap',marginTop:8,fontSize:'.73rem',color:T.textSub}}><span><Building2 size={13} style={{verticalAlign:'-2px',marginRight:4}}/>{pipelineOpening.department_name||'Unassigned'}</span><span><MapPin size={13} style={{verticalAlign:'-2px',marginRight:4}}/>{pipelineOpening.location||pipelineOpening.branch_name||'Location not set'}</span><span>{pipelineOpening.employment_type.replace('_',' ')}</span><span>{pipelineOpening.headcount} opening position{pipelineOpening.headcount===1?'':'s'}</span>{pipelineOpening.target_start_date&&<span><CalendarDays size={13} style={{verticalAlign:'-2px',marginRight:4}}/>Target {new Date(pipelineOpening.target_start_date).toLocaleDateString()}</span>}</div></div>
+                <div style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center'}}>
+                  {canUpdateOpening&&<select aria-label="Opening status" value={pipelineOpening.status} onChange={event=>void changeOpeningStatus(pipelineOpening,event.target.value as JobOpening['status'])} style={{height:32,padding:'0 8px',border:`1px solid ${T.border}`,borderRadius:6,background:T.surface,font:'inherit',fontSize:'.72rem'}}>{Object.entries(statusLabel).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>}
+                  {pipelineOpening.latest_active_posting_id&&<button className="btn btn-outline btn-sm" onClick={()=>window.open(getPublicJobUrl(pipelineOpening.latest_active_posting_id!), '_blank','noopener,noreferrer')}><ExternalLink size={13}/> View public ad</button>}
+                  {pipelineOpening.latest_active_posting_id&&canManagePosting&&<button className="btn btn-outline btn-sm" onClick={()=>void closePosting(pipelineOpening)}>Close ad</button>}
+                  {!pipelineOpening.latest_active_posting_id&&canPublish&&pipelineOpening.status==='open'&&<button className="btn btn-outline btn-sm" onClick={()=>{setPostingOpening(pipelineOpening);setPostingForm({description:'',closing_date:'',application_deadline:'',show_salary_range:false})}}><Plus size={13}/> Publish ad</button>}
+                </div>
+              </div>
+              {pipelineOpening.description&&<p style={{margin:'11px 0 0',paddingTop:10,borderTop:`1px solid ${T.border}`,fontSize:'.78rem',lineHeight:1.5,color:T.textSub,whiteSpace:'pre-line'}}>{pipelineOpening.description}</p>}
+              {pipelineOpening.latest_active_posting_id&&<div style={{marginTop:10,padding:'8px 10px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap',background:T.surfaceAlt,border:`1px solid ${T.border}`,borderRadius:7,fontSize:'.72rem'}}><span style={{color:T.primary,wordBreak:'break-all'}}>{getPublicJobUrl(pipelineOpening.latest_active_posting_id)}</span><button type="button" className="btn btn-outline btn-sm" onClick={()=>void navigator.clipboard?.writeText(getPublicJobUrl(pipelineOpening.latest_active_posting_id!)).catch(()=>setNotice('Copy the public URL directly from this row.'))}>Copy link</button></div>}
+            </section>
+            {canReadApplications ? <RecruitmentPipeline key={pipelineOpening.id} embedded openingId={pipelineOpening.id} openingTitle={pipelineOpening.title} canManage={canManageApplications} canManageStages={canUpdateOpening} canCreateCandidate={canCreateCandidate} canAddNote={canAddInterviewNote} canEmail={canEmailCandidate} canHire={canHireCandidate} onClose={()=>setPipelineOpening(null)} onStats={setPipelineStats}/> : <section style={{padding:22,textAlign:'center',background:T.surface,border:`1px solid ${T.border}`,borderRadius:10,color:T.textMuted,fontSize:'.8rem'}}>You can view openings, but do not have permission to view applicant records.</section>}
+          </>}
+        </main>
       </section>
 
       {showCreate && (
@@ -319,7 +326,6 @@ const RecruitmentView = () => {
         </div><div className="modal-footer"><button type="button" className="btn btn-outline" disabled={saving} onClick={()=>setPostingOpening(null)}>Cancel</button><button type="submit" className="btn btn-primary" disabled={saving}>{saving?'Publishing…':'Publish job ad and copy link'}</button></div></form>
       </div></div>}
 
-      {pipelineOpening && <RecruitmentPipeline openingId={pipelineOpening.id} openingTitle={pipelineOpening.title} canManage={canManageApplications} canManageStages={canUpdateOpening} canCreateCandidate={canCreateCandidate} canAddNote={canAddInterviewNote} canEmail={canEmailCandidate} canHire={canHireCandidate} onClose={()=>setPipelineOpening(null)}/>}
     </div>
   );
 };

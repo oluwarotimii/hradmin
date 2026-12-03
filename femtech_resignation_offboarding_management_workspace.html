@@ -1,0 +1,2554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resignation &amp; Offboarding · Femtech Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --primary-pale: #eff6ff;
+      --primary-border: #bfdbfe;
+      --success: #047857;
+      --success-bar: #10b981;
+      --success-pale: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warning: #b45309;
+      --warning-bar: #f59e0b;
+      --warning-pale: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #b91c1c;
+      --danger-bar: #ef4444;
+      --danger-pale: #fef2f2;
+      --danger-border: #fecaca;
+      --info: #0369a1;
+      --info-pale: #f0f9ff;
+      --info-border: #bae6fd;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Top Experience Mode Bar */
+    .mode-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .mode-bar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-tag {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-route {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .mode-pills {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .mode-pill {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font: inherit;
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .mode-pill:hover {
+      color: var(--text);
+    }
+
+    .mode-pill.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .app-shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 22px 20px 64px;
+    }
+
+    /* Page Header */
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .page-sub {
+      margin: 3px 0 0;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    /* Sub-Tabs */
+    .subtabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 3px;
+    }
+
+    .subtab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .subtab-btn:hover {
+      color: var(--text);
+      background: var(--surface-alt);
+    }
+
+    .subtab-btn.active {
+      background: var(--primary-pale);
+      color: var(--primary);
+    }
+
+    .perm-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.67rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .subtab-btn.active .perm-tag {
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sub);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: #ffffff;
+    }
+
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      filter: brightness(0.93);
+      color: #ffffff;
+    }
+
+    .btn-danger-outline {
+      background: var(--surface);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background: var(--danger-pale);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      filter: brightness(0.92);
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      height: 29px;
+      padding: 0 10px;
+      font-size: 0.75rem;
+    }
+
+    .btn-xs {
+      height: 25px;
+      padding: 0 8px;
+      font-size: 0.72rem;
+    }
+
+    .btn-icon {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+    }
+
+    .ico {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 920px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 500px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .kpi-card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-alt);
+    }
+
+    .kpi-card.active-kpi {
+      border-color: var(--primary);
+      background: var(--primary-pale);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .kpi-meta {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: right;
+      max-width: 125px;
+    }
+
+    /* Panels & Forms */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.81rem;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.1);
+    }
+
+    .textarea { resize: vertical; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stage-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sub);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .filter-pill.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #ffffff;
+    }
+
+    /* Queue Table */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 840px;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 0.71rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 0.81rem;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tbody tr.queue-row {
+      cursor: pointer;
+      transition: background 0.1s ease;
+    }
+
+    tbody tr.queue-row:hover {
+      background: var(--surface-alt);
+    }
+
+    .staff-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 35px;
+      height: 35px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-pale);
+      border: 1px solid var(--primary-border);
+      color: var(--primary);
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .staff-name {
+      font-weight: 650;
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+
+    .staff-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-primary {
+      background: var(--primary-pale);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+
+    .badge-info {
+      background: var(--info-pale);
+      color: var(--info);
+      border-color: var(--info-border);
+    }
+
+    .badge-success {
+      background: var(--success-pale);
+      color: var(--success);
+      border-color: var(--success-border);
+    }
+
+    .badge-warning {
+      background: var(--warning-pale);
+      color: var(--warning);
+      border-color: var(--warning-border);
+    }
+
+    .badge-danger {
+      background: var(--danger-pale);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .badge-neutral {
+      background: var(--surface-alt);
+      color: var(--text-sub);
+      border-color: var(--border);
+    }
+
+    /* Slide-Over Case Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      display: none;
+      justify-content: flex-end;
+      z-index: 60;
+    }
+
+    .drawer-backdrop.open { display: flex; }
+
+    .drawer {
+      width: min(690px, 100%);
+      height: 100%;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .drawer-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 4-Step Workflow Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    @media (max-width: 560px) {
+      .stepper { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .step-item {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+    }
+
+    .step-item.done {
+      border-color: var(--success-border);
+      background: var(--success-pale);
+    }
+
+    .step-item.current {
+      border-color: var(--primary);
+      background: var(--primary-pale);
+    }
+
+    .step-item.rejected {
+      border-color: var(--danger-border);
+      background: var(--danger-pale);
+    }
+
+    .step-num {
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .step-item.done .step-num { color: var(--success); }
+    .step-item.current .step-num { color: var(--primary); }
+    .step-item.rejected .step-num { color: var(--danger); }
+
+    .step-name {
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    /* Cards inside Drawer & Self Service */
+    .box-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      background: var(--surface);
+    }
+
+    .box-card.muted {
+      background: var(--surface-alt);
+    }
+
+    .box-title {
+      margin: 0 0 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .meta-grid { grid-template-columns: 1fr; }
+    }
+
+    .field-lbl {
+      display: block;
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .letter-box {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      font-size: 0.81rem;
+      color: var(--text-sub);
+      white-space: pre-line;
+      line-height: 1.55;
+    }
+
+    .attachment-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    /* Readiness Gates */
+    .gate-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .gate-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .gate-row.passed {
+      border-color: var(--success-border);
+      background: var(--success-pale);
+    }
+
+    .gate-row.blocked {
+      border-color: var(--warning-border);
+      background: var(--warning-pale);
+    }
+
+    .qa-item {
+      border-top: 1px solid var(--border);
+      padding: 9px 0;
+    }
+
+    .qa-item:first-child { border-top: none; padding-top: 0; }
+    .qa-item:last-child { padding-bottom: 0; }
+
+    /* Exit Questionnaire Setup Grid */
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .setup-grid { grid-template-columns: 1fr; }
+    }
+
+    .q-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      background: var(--surface);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .q-card:last-child { margin-bottom: 0; }
+
+    /* Staff Self-Service Layout */
+    .ss-shell {
+      max-width: 840px;
+      margin: 0 auto;
+    }
+
+    .ss-switcher-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .yesno-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .yesno-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 7px 18px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .yesno-btn + .yesno-btn {
+      border-left: 1px solid var(--border);
+    }
+
+    .yesno-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .banner {
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-size: 0.8rem;
+      font-weight: 500;
+      margin-bottom: 14px;
+    }
+
+    .banner-info {
+      background: var(--primary-pale);
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+
+    .banner-warning {
+      background: var(--warning-pale);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .banner-danger {
+      background: var(--danger-pale);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .banner-success {
+      background: var(--success-pale);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      width: min(520px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-box.wide { width: min(680px, 100%); }
+
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      font-size: 0.83rem;
+      color: var(--text-sub);
+    }
+
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 15px;
+      border-radius: var(--radius-md);
+      font-size: 0.8rem;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .empty-box {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.83rem;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Top Mode Switcher -->
+  <div class="mode-bar">
+    <div class="mode-bar-inner">
+      <div class="brand-tag">
+        <span>Femtech HR Workspace</span>
+        <span class="brand-route" id="activeRouteBadge">/api/offboarding/requests</span>
+      </div>
+      <div class="mode-pills" role="tablist" aria-label="Workspace mode">
+        <button type="button" class="mode-pill active" data-app-mode="hr">HR Portal: Resignation &amp; Offboarding</button>
+        <button type="button" class="mode-pill" data-app-mode="staff">Staff Self-Service: /offboarding (PWA &amp; Mobile)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace Root -->
+  <div class="app-shell" id="appRoot"></div>
+
+  <!-- Slide-Over HR Case Drawer -->
+  <div class="drawer-backdrop" id="caseDrawerBackdrop" role="dialog" aria-modal="true" aria-labelledby="drawerStaffName">
+    <div class="drawer" id="caseDrawer"></div>
+  </div>
+
+  <!-- Letter Preview Modal -->
+  <div class="modal-overlay" id="letterModal" role="dialog" aria-modal="true" aria-labelledby="letterModalTitle">
+    <div class="modal-box wide">
+      <div class="modal-head">
+        <div>
+          <h3 id="letterModalTitle">Signed Resignation Letter</h3>
+          <div id="letterModalSub" style="font-size:0.74rem;color:var(--text-muted);margin-top:2px"></div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button type="button" class="btn btn-sm btn-primary" id="letterModalDownloadBtn">Download File</button>
+          <button type="button" class="btn btn-icon" data-close="letterModal" aria-label="Close">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="modal-body" id="letterModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Confirmation Dialog Modal -->
+  <div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="confirmModalTitle">Confirm Action</h3>
+        <button type="button" class="btn btn-icon" data-close="confirmModal" aria-label="Close">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="confirmModalBody"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="confirmModal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmModalActionBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const TODAY = '2026-12-03';
+
+    let questions = [
+      {
+        id: 'q-1',
+        order: 1,
+        prompt: 'Have you returned all company laptops, biometric badges, and branch keys?',
+        type: 'yes_no',
+        required: true,
+        active: true
+      },
+      {
+        id: 'q-2',
+        order: 2,
+        prompt: 'Who has taken over your active projects, credentials, and operational duties?',
+        type: 'short_text',
+        required: true,
+        active: true
+      },
+      {
+        id: 'q-3',
+        order: 3,
+        prompt: 'Confirm final handover sign-off date with your line manager',
+        type: 'date',
+        required: true,
+        active: true
+      },
+      {
+        id: 'q-4',
+        order: 4,
+        prompt: 'What feedback would you share regarding team workflows, management, or workplace tools?',
+        type: 'long_text',
+        required: false,
+        active: true
+      },
+      {
+        id: 'q-archived-1',
+        order: 0,
+        prompt: 'Confirm personal forwarding email for tax clearance certificates',
+        type: 'short_text',
+        required: false,
+        active: false
+      }
+    ];
+
+    let requests = [
+      {
+        id: 'req-101',
+        staffId: 'EMP-2023-019',
+        staffName: 'Chidinma Nwankwo',
+        role: 'Senior Payroll Officer',
+        department: 'Finance',
+        branch: 'Head Office',
+        email: 'chidinma.nwankwo@femtech.ng',
+        accountActive: true,
+        status: 'offboarding',
+        submittedDate: '2026-11-12',
+        proposedLastWorkingDate: '2026-11-30',
+        reasonForLeaving: 'Relocation outside Nigeria',
+        letterText: 'Dear People Operations,\n\nPlease accept this letter as formal notification that I am resigning from my position as Senior Payroll Officer at Femtech Head Office, effective November 30, 2026.\n\nI have documented the monthly PAYE and pension schedules and will ensure a smooth transition with the Finance team.',
+        fileName: 'Chidinma_Nwankwo_Signed_Resignation.pdf',
+        fileSize: '312 KB',
+        hrNotes: 'Approved by Finance Director. Laptop and token audit cleared by IT on Nov 29.',
+        answers: {
+          'q-1': 'Yes',
+          'q-2': 'Bola Akinyemi (Finance Lead)',
+          'q-3': '2026-11-29',
+          'q-4': 'Payroll automation improved significantly this year. Appreciate the team support.'
+        },
+        answersSavedAt: '2026-11-29 16:40'
+      },
+      {
+        id: 'req-102',
+        staffId: 'EMP-2024-041',
+        staffName: 'Adekunle Bello',
+        role: 'Branch Operations Supervisor',
+        department: 'Operations',
+        branch: 'Electromall',
+        email: 'adekunle.bello@femtech.ng',
+        accountActive: true,
+        status: 'offboarding',
+        submittedDate: '2026-11-20',
+        proposedLastWorkingDate: '2026-12-12',
+        reasonForLeaving: 'Career advancement opportunity',
+        letterText: 'Dear HR Manager,\n\nI write to formally tender my resignation as Branch Operations Supervisor at Electromall, with my proposed last working day on December 12, 2026.\n\nThank you for the leadership opportunities during my tenure.',
+        fileName: 'Adekunle_Bello_Resignation_Letter.pdf',
+        fileSize: '284 KB',
+        hrNotes: 'Resignation approved. Branch inventory handover scheduled for Dec 10.',
+        answers: {
+          'q-1': 'No'
+        },
+        answersSavedAt: '2026-12-01 10:15'
+      },
+      {
+        id: 'req-103',
+        staffId: 'EMP-2025-007',
+        staffName: 'Fatima Abdullahi',
+        role: 'Customer Experience Specialist',
+        department: 'Customer Support',
+        branch: 'IT Centre',
+        email: 'fatima.abdullahi@femtech.ng',
+        accountActive: true,
+        status: 'submitted',
+        submittedDate: '2026-12-02',
+        proposedLastWorkingDate: '2026-12-22',
+        reasonForLeaving: 'Pursuing postgraduate studies',
+        letterText: 'Dear People Team,\n\nPlease accept this letter as notice of my resignation from the role of Customer Experience Specialist at IT Centre. My proposed last working day is December 22, 2026.\n\nI am grateful for the guidance from my supervisor and colleagues.',
+        fileName: 'Fatima_Abdullahi_Resignation.pdf',
+        fileSize: '245 KB',
+        hrNotes: '',
+        answers: {},
+        answersSavedAt: null
+      },
+      {
+        id: 'req-104',
+        staffId: 'EMP-2023-033',
+        staffName: 'Oluwaseun Taiwo',
+        role: 'Network Systems Engineer',
+        department: 'IT & Infrastructure',
+        branch: 'Head Office',
+        email: 'oluwaseun.taiwo@femtech.ng',
+        accountActive: true,
+        status: 'under_review',
+        submittedDate: '2026-11-29',
+        proposedLastWorkingDate: '2026-12-18',
+        reasonForLeaving: 'External technical role',
+        letterText: 'Dear Management,\n\nI hereby submit my resignation from my position as Network Systems Engineer at Femtech Head Office, proposing December 18, 2026 as my final working day.\n\nI will complete full documentation of branch router configurations prior to exit.',
+        fileName: 'Oluwaseun_Taiwo_Signed.docx',
+        fileSize: '198 KB',
+        hrNotes: 'Confirming notice period buyout waiver with Head of Infrastructure.',
+        answers: {},
+        answersSavedAt: null
+      },
+      {
+        id: 'req-105',
+        staffId: 'EMP-2022-011',
+        staffName: 'Ibrahim Musa',
+        role: 'Warehouse & Stock Controller',
+        department: 'Logistics',
+        branch: 'Electromall',
+        email: 'ibrahim.musa@femtech.ng',
+        accountActive: false,
+        status: 'completed',
+        submittedDate: '2026-10-28',
+        proposedLastWorkingDate: '2026-11-18',
+        reasonForLeaving: 'Personal family business',
+        letterText: 'Dear HR,\n\nPlease accept my formal resignation as Warehouse & Stock Controller effective November 18, 2026.',
+        fileName: 'Ibrahim_Musa_Resignation.pdf',
+        fileSize: '260 KB',
+        hrNotes: 'Stock audit signed off. Final clearance completed and user deactivated.',
+        answers: {
+          'q-1': 'Yes',
+          'q-2': 'Sunday Okafor (Assistant Controller)',
+          'q-3': '2026-11-18',
+          'q-4': 'Smooth handover process.'
+        },
+        answersSavedAt: '2026-11-17 15:20'
+      },
+      {
+        id: 'req-106',
+        staffId: 'EMP-2024-052',
+        staffName: 'Grace Eze',
+        role: 'Sales Executive',
+        department: 'Retail Sales',
+        branch: 'IT Centre',
+        email: 'grace.eze@femtech.ng',
+        accountActive: true,
+        status: 'rejected',
+        submittedDate: '2026-11-24',
+        proposedLastWorkingDate: '2026-11-27',
+        reasonForLeaving: 'Personal reasons',
+        letterText: 'Dear HR,\n\nI wish to resign from my position effective November 27, 2026.',
+        fileName: 'Grace_Eze_Letter.pdf',
+        fileSize: '175 KB',
+        hrNotes: 'Rejected due to 3-day notice period falling below the mandatory 2-week policy. Please submit a revised resignation date.',
+        answers: {},
+        answersSavedAt: null
+      }
+    ];
+
+    const NEW_STAFF_PROFILE = {
+      staffId: 'EMP-2024-064',
+      staffName: 'Tunde Bakare',
+      role: 'Frontend Developer',
+      department: 'Engineering',
+      branch: 'Head Office',
+      email: 'tunde.bakare@femtech.ng'
+    };
+
+    // UI State
+    let appMode = 'hr'; // 'hr' | 'staff'
+    let hrSubTab = 'queue'; // 'queue' | 'questions'
+    let kpiPreset = 'all'; // 'all' | 'needs_review' | 'active_offboarding' | 'ready_complete' | 'closed'
+    let stageFilter = 'all';
+    let branchFilter = 'all';
+    let queueSearch = '';
+    let activeDrawerReqId = null;
+    let showArchivedQuestions = false;
+
+    // Staff self-service state
+    let selectedSelfStaffId = 'EMP-2024-064'; // default to staff without active request
+    let selfDraftAnswers = {};
+    let selfSelectedFile = null;
+
+    function esc(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function initialsOf(name) {
+      return String(name || '')
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((n) => n[0].toUpperCase())
+        .join('') || 'ST';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function formatDate(iso) {
+      if (!iso) return 'Not set';
+      const d = new Date(iso + 'T12:00:00');
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function dayDiffFromToday(iso) {
+      const a = new Date(TODAY + 'T00:00:00');
+      const b = new Date(iso + 'T00:00:00');
+      return Math.round((b - a) / 86400000);
+    }
+
+    function getDateCountdownMeta(iso, status) {
+      if (status === 'completed') {
+        return { label: 'Closed', badgeClass: 'badge-neutral' };
+      }
+      const diff = dayDiffFromToday(iso);
+      if (diff < 0) {
+        return { label: `Passed ${Math.abs(diff)}d ago`, badgeClass: 'badge-success' };
+      }
+      if (diff === 0) {
+        return { label: 'Today (Eligible)', badgeClass: 'badge-success' };
+      }
+      return { label: `In ${diff} day${diff === 1 ? '' : 's'}`, badgeClass: 'badge-warning' };
+    }
+
+    function getActiveQuestions() {
+      return questions.filter((q) => q.active);
+    }
+
+    function evaluateCompletionGates(req) {
+      const activeQs = getActiveQuestions();
+      const requiredQs = activeQs.filter((q) => q.required);
+      const answeredRequired = requiredQs.filter((q) => {
+        const val = req.answers?.[q.id];
+        return val !== undefined && val !== null && String(val).trim() !== '';
+      });
+      const datePassed = dayDiffFromToday(req.proposedLastWorkingDate) <= 0;
+      const allRequiredAnswered = answeredRequired.length === requiredQs.length;
+      return {
+        datePassed,
+        allRequiredAnswered,
+        answeredRequiredCount: answeredRequired.length,
+        totalRequiredCount: requiredQs.length,
+        readyToComplete: req.status === 'offboarding' && datePassed && allRequiredAnswered
+      };
+    }
+
+    function getStatusMeta(status) {
+      switch (status) {
+        case 'submitted':
+          return { label: 'Submitted', badgeClass: 'badge-primary' };
+        case 'under_review':
+          return { label: 'Under Review', badgeClass: 'badge-info' };
+        case 'offboarding':
+          return { label: 'Offboarding', badgeClass: 'badge-warning' };
+        case 'completed':
+          return { label: 'Completed', badgeClass: 'badge-success' };
+        case 'rejected':
+          return { label: 'Rejected', badgeClass: 'badge-danger' };
+        default:
+          return { label: status, badgeClass: 'badge-neutral' };
+      }
+    }
+
+    function getAnswerTypeLabel(t) {
+      if (t === 'short_text') return 'Short Text';
+      if (t === 'long_text') return 'Long Text';
+      if (t === 'yes_no') return 'Yes / No';
+      if (t === 'date') return 'Date';
+      return t;
+    }
+
+    function updateRouteBadge() {
+      const badge = document.getElementById('activeRouteBadge');
+      if (appMode === 'hr') {
+        badge.textContent = hrSubTab === 'queue' ? '/api/offboarding/requests' : '/api/offboarding/questions';
+      } else {
+        badge.textContent = '/api/offboarding/mine';
+      }
+    }
+
+    function openConfirmDialog({ title, bodyHtml, confirmLabel, confirmBtnClass = 'btn-primary', onConfirm }) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalBody').innerHTML = bodyHtml;
+      const btn = document.getElementById('confirmModalActionBtn');
+      btn.textContent = confirmLabel;
+      btn.className = `btn ${confirmBtnClass}`;
+      btn.onclick = () => {
+        closeModal('confirmModal');
+        onConfirm();
+      };
+      openModal('confirmModal');
+    }
+
+    function openLetterModal(req) {
+      document.getElementById('letterModalTitle').textContent = req.fileName;
+      document.getElementById('letterModalSub').textContent = `${req.staffName} (${req.staffId}) · ${req.fileSize} · GET /api/offboarding/requests/${req.id}/letter`;
+      document.getElementById('letterModalBody').innerHTML = `
+        <div style="margin-bottom:10px;font-size:0.76rem;color:var(--text-muted)">
+          Submitted ${esc(formatDate(req.submittedDate))} · Proposed Last Working Day: <strong>${esc(formatDate(req.proposedLastWorkingDate))}</strong>
+        </div>
+        <div class="letter-box">${esc(req.letterText)}</div>
+      `;
+      document.getElementById('letterModalDownloadBtn').onclick = () => {
+        showToast(`Downloaded ${req.fileName}`);
+      };
+      openModal('letterModal');
+    }
+
+    function openModal(id) {
+      document.getElementById(id)?.classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id)?.classList.remove('open');
+    }
+
+    /* ============================================================
+       PART 1: HR PORTAL RENDERING
+       ============================================================ */
+    function renderHrView() {
+      const root = document.getElementById('appRoot');
+      root.innerHTML = `
+        <header class="page-header">
+          <div>
+            <div class="eyebrow">People · Exit Management</div>
+            <h1 class="page-title">Resignation &amp; Offboarding</h1>
+            <p class="page-sub">Triage resignation requests, track offboarding readiness gates, and manage exit questionnaire prompts.</p>
+          </div>
+          <div class="subtabs" role="tablist">
+            <button type="button" class="subtab-btn ${hrSubTab === 'queue' ? 'active' : ''}" data-hr-subtab="queue">
+              <span>Resignation Queue</span>
+              <span class="perm-tag">offboarding:manage</span>
+            </button>
+            <button type="button" class="subtab-btn ${hrSubTab === 'questions' ? 'active' : ''}" data-hr-subtab="questions">
+              <span>Exit Questionnaire Setup</span>
+              <span class="perm-tag">offboarding:questions:manage</span>
+            </button>
+          </div>
+        </header>
+        <div id="hrSubContent"></div>
+      `;
+
+      root.querySelectorAll('[data-hr-subtab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          hrSubTab = btn.dataset.hrSubtab;
+          updateRouteBadge();
+          renderHrView();
+        });
+      });
+
+      if (hrSubTab === 'queue') {
+        renderHrQueueTab();
+      } else {
+        renderHrQuestionsTab();
+      }
+    }
+
+    function renderHrQueueTab() {
+      const needsReviewCount = requests.filter((r) => ['submitted', 'under_review'].includes(r.status)).length;
+      const activeOffboardingCount = requests.filter((r) => r.status === 'offboarding').length;
+      const readyToCompleteCount = requests.filter((r) => evaluateCompletionGates(r).readyToComplete).length;
+      const closedCount = requests.filter((r) => ['completed', 'rejected'].includes(r.status)).length;
+
+      const q = queueSearch.trim().toLowerCase();
+      const filtered = requests.filter((r) => {
+        const gates = evaluateCompletionGates(r);
+        let matchKpi = true;
+        if (kpiPreset === 'needs_review') matchKpi = ['submitted', 'under_review'].includes(r.status);
+        else if (kpiPreset === 'active_offboarding') matchKpi = r.status === 'offboarding';
+        else if (kpiPreset === 'ready_complete') matchKpi = gates.readyToComplete;
+        else if (kpiPreset === 'closed') matchKpi = ['completed', 'rejected'].includes(r.status);
+
+        const matchStage = stageFilter === 'all' || r.status === stageFilter;
+        const matchBranch = branchFilter === 'all' || r.branch === branchFilter;
+        const matchQuery = !q || `${r.staffName} ${r.staffId} ${r.role} ${r.department} ${r.branch}`.toLowerCase().includes(q);
+        return matchKpi && matchStage && matchBranch && matchQuery;
+      });
+
+      const stagePills = [
+        { id: 'all', label: 'All' },
+        { id: 'submitted', label: 'Submitted' },
+        { id: 'under_review', label: 'Under Review' },
+        { id: 'offboarding', label: 'Offboarding' },
+        { id: 'completed', label: 'Completed' },
+        { id: 'rejected', label: 'Rejected' }
+      ];
+
+      document.getElementById('hrSubContent').innerHTML = `
+        <!-- 4-Card KPI Summary Strip -->
+        <section class="kpi-grid">
+          <button type="button" class="kpi-card ${kpiPreset === 'needs_review' ? 'active-kpi' : ''}" data-kpi="needs_review">
+            <div>
+              <div class="kpi-label">Needs Review</div>
+              <div class="kpi-value tabular">${needsReviewCount}</div>
+            </div>
+            <div class="kpi-meta">Submitted &amp; under review</div>
+          </button>
+
+          <button type="button" class="kpi-card ${kpiPreset === 'active_offboarding' ? 'active-kpi' : ''}" data-kpi="active_offboarding">
+            <div>
+              <div class="kpi-label">Active Offboarding</div>
+              <div class="kpi-value tabular">${activeOffboardingCount}</div>
+            </div>
+            <div class="kpi-meta">In exit transition</div>
+          </button>
+
+          <button type="button" class="kpi-card ${kpiPreset === 'ready_complete' ? 'active-kpi' : ''}" data-kpi="ready_complete">
+            <div>
+              <div class="kpi-label">Ready to Complete</div>
+              <div class="kpi-value tabular" style="color:var(--success)">${readyToCompleteCount}</div>
+            </div>
+            <div class="kpi-meta">Last day passed &amp; answers complete</div>
+          </button>
+
+          <button type="button" class="kpi-card ${kpiPreset === 'closed' ? 'active-kpi' : ''}" data-kpi="closed">
+            <div>
+              <div class="kpi-label">Completed / Closed</div>
+              <div class="kpi-value tabular">${closedCount}</div>
+            </div>
+            <div class="kpi-meta">Completed or rejected</div>
+          </button>
+        </section>
+
+        <!-- Queue Panel -->
+        <section class="panel">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <div class="stage-pills">
+                ${stagePills
+                  .map(
+                    (p) =>
+                      `<button type="button" class="filter-pill ${stageFilter === p.id ? 'active' : ''}" data-stage-pill="${p.id}">${esc(p.label)}</button>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+            <div class="toolbar-right">
+              <input type="text" id="queueSearchInput" class="input" style="width:210px;height:31px" placeholder="Search staff, role, branch..." value="${esc(queueSearch)}" />
+              <select id="branchSelect" class="select" style="width:155px;height:31px;padding:0 8px">
+                <option value="all" ${branchFilter === 'all' ? 'selected' : ''}>All Branches</option>
+                <option value="Head Office" ${branchFilter === 'Head Office' ? 'selected' : ''}>Head Office</option>
+                <option value="Electromall" ${branchFilter === 'Electromall' ? 'selected' : ''}>Electromall</option>
+                <option value="IT Centre" ${branchFilter === 'IT Centre' ? 'selected' : ''}>IT Centre</option>
+              </select>
+              <button type="button" class="btn btn-sm" id="refreshQueueBtn">Refresh Queue</button>
+            </div>
+          </div>
+
+          ${
+            filtered.length === 0
+              ? `<div class="empty-box">No resignation or offboarding cases match the active filters.</div>`
+              : `<div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Staff Member</th>
+                        <th>Submitted</th>
+                        <th>Proposed Last Day</th>
+                        <th>Exit Questionnaire</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${filtered
+                        .map((r) => {
+                          const st = getStatusMeta(r.status);
+                          const cd = getDateCountdownMeta(r.proposedLastWorkingDate, r.status);
+                          const gates = evaluateCompletionGates(r);
+
+                          let qPillHtml = '';
+                          if (r.status === 'submitted' || r.status === 'under_review') {
+                            qPillHtml = `<span class="badge badge-neutral">Unlocks on approval</span>`;
+                          } else {
+                            const tone = gates.allRequiredAnswered ? 'badge-success' : 'badge-warning';
+                            qPillHtml = `<span class="badge ${tone} tabular">${gates.answeredRequiredCount}/${gates.totalRequiredCount} req answered</span>`;
+                          }
+
+                          const actionLabel =
+                            r.status === 'submitted' || r.status === 'under_review'
+                              ? 'Review Case'
+                              : r.status === 'offboarding'
+                              ? 'Manage Offboarding'
+                              : 'View Record';
+
+                          return `
+                            <tr class="queue-row" data-open-req="${esc(r.id)}">
+                              <td>
+                                <div class="staff-cell">
+                                  <div class="avatar">${esc(initialsOf(r.staffName))}</div>
+                                  <div>
+                                    <div class="staff-name">${esc(r.staffName)}</div>
+                                    <div class="staff-sub">${esc(r.role)} · ${esc(r.department)} · ${esc(r.branch)}</div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td class="tabular">${esc(formatDate(r.submittedDate))}</td>
+                              <td>
+                                <div class="tabular" style="font-weight:600;color:var(--text)">${esc(formatDate(r.proposedLastWorkingDate))}</div>
+                                <div style="margin-top:3px"><span class="badge ${cd.badgeClass} tabular">${esc(cd.label)}</span></div>
+                              </td>
+                              <td>${qPillHtml}</td>
+                              <td><span class="badge ${st.badgeClass}">${esc(st.label)}</span></td>
+                              <td>
+                                <button type="button" class="btn btn-xs ${gates.readyToComplete ? 'btn-success' : ''}" data-open-req="${esc(r.id)}">
+                                  ${esc(actionLabel)}
+                                </button>
+                              </td>
+                            </tr>
+                          `;
+                        })
+                        .join('')}
+                    </tbody>
+                  </table>
+                </div>`
+          }
+        </section>
+      `;
+
+      document.querySelectorAll('[data-kpi]').forEach((card) => {
+        card.addEventListener('click', () => {
+          const val = card.dataset.kpi;
+          kpiPreset = kpiPreset === val ? 'all' : val;
+          renderHrQueueTab();
+        });
+      });
+
+      document.querySelectorAll('[data-stage-pill]').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          stageFilter = pill.dataset.stagePill;
+          kpiPreset = 'all';
+          renderHrQueueTab();
+        });
+      });
+
+      document.getElementById('queueSearchInput')?.addEventListener('input', (e) => {
+        queueSearch = e.target.value;
+        renderHrQueueTab();
+      });
+
+      document.getElementById('branchSelect')?.addEventListener('change', (e) => {
+        branchFilter = e.target.value;
+        renderHrQueueTab();
+      });
+
+      document.getElementById('refreshQueueBtn')?.addEventListener('click', () => {
+        showToast('Queue synchronized with /api/offboarding/requests.');
+        renderHrQueueTab();
+      });
+
+      document.querySelectorAll('[data-open-req]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openCaseDrawer(el.dataset.openReq);
+        });
+      });
+    }
+
+    function openCaseDrawer(reqId) {
+      activeDrawerReqId = reqId;
+      renderCaseDrawer();
+      document.getElementById('caseDrawerBackdrop').classList.add('open');
+    }
+
+    function closeCaseDrawer() {
+      activeDrawerReqId = null;
+      document.getElementById('caseDrawerBackdrop').classList.remove('open');
+    }
+
+    function renderCaseDrawer() {
+      const req = requests.find((r) => r.id === activeDrawerReqId);
+      if (!req) return;
+
+      const st = getStatusMeta(req.status);
+      const gates = evaluateCompletionGates(req);
+      const activeQs = getActiveQuestions();
+
+      const steps = [
+        { key: 'submitted', label: 'Submitted' },
+        { key: 'under_review', label: 'Under Review' },
+        { key: 'offboarding', label: 'Offboarding' },
+        { key: 'completed', label: 'Completed' }
+      ];
+      const orderMap = { submitted: 0, under_review: 1, offboarding: 2, completed: 3 };
+      const currIdx = orderMap[req.status] ?? -1;
+
+      const stepperHtml =
+        req.status === 'rejected'
+          ? `
+            <div class="stepper">
+              <div class="step-item done"><div class="step-num">Step 1</div><div class="step-name">Submitted</div></div>
+              <div class="step-item rejected"><div class="step-num">Closed</div><div class="step-name">Rejected</div></div>
+              <div class="step-item"><div class="step-num">Step 3</div><div class="step-name">Offboarding</div></div>
+              <div class="step-item"><div class="step-num">Step 4</div><div class="step-name">Completed</div></div>
+            </div>
+          `
+          : `
+            <div class="stepper">
+              ${steps
+                .map((s, idx) => {
+                  const cls = idx < currIdx ? 'done' : idx === currIdx ? 'current' : '';
+                  return `<div class="step-item ${cls}"><div class="step-num">Step ${idx + 1}</div><div class="step-name">${esc(s.label)}</div></div>`;
+                })
+                .join('')}
+            </div>
+          `;
+
+      const canEditNotes = ['submitted', 'under_review', 'offboarding'].includes(req.status);
+
+      let reviewButtonsHtml = '';
+      if (req.status === 'submitted') {
+        reviewButtonsHtml = `
+          <button type="button" class="btn btn-sm" id="btnStartReview">Start Review</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnApproveOffboard">Approve &amp; Start Offboarding</button>
+          <button type="button" class="btn btn-sm btn-danger-outline" id="btnRejectReq">Reject Request</button>
+        `;
+      } else if (req.status === 'under_review') {
+        reviewButtonsHtml = `
+          <button type="button" class="btn btn-sm btn-primary" id="btnApproveOffboard">Approve &amp; Start Offboarding</button>
+          <button type="button" class="btn btn-sm btn-danger-outline" id="btnRejectReq">Reject Request</button>
+        `;
+      }
+
+      const showReadinessPanel = req.status === 'offboarding' || req.status === 'completed';
+      const readinessHtml = showReadinessPanel
+        ? `
+          <div class="box-card">
+            <div class="box-title">
+              <span>Offboarding Readiness &amp; Completion Gates</span>
+              <span class="badge ${req.status === 'completed' ? 'badge-success' : gates.readyToComplete ? 'badge-success' : 'badge-warning'}">
+                ${req.status === 'completed' ? 'Completed' : gates.readyToComplete ? 'Eligible to Complete' : 'Gates Pending'}
+              </span>
+            </div>
+
+            <div class="gate-list">
+              <div class="gate-row ${gates.datePassed ? 'passed' : 'blocked'}">
+                <div>
+                  <div style="font-size:0.8rem;font-weight:700">Gate 1: Proposed Last Working Date Passed</div>
+                  <div class="tabular" style="font-size:0.74rem;color:var(--text-sub)">
+                    Target date: ${esc(formatDate(req.proposedLastWorkingDate))} (Current date: ${esc(formatDate(TODAY))})
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span class="badge ${gates.datePassed ? 'badge-success' : 'badge-warning'}">
+                    ${gates.datePassed ? 'Passed' : `Eligible after ${formatDate(req.proposedLastWorkingDate)}`}
+                  </span>
+                  ${
+                    !gates.datePassed && req.status === 'offboarding'
+                      ? `<button type="button" class="btn btn-xs" id="simulateDateBtn">Simulate Date Reached</button>`
+                      : ''
+                  }
+                </div>
+              </div>
+
+              <div class="gate-row ${gates.allRequiredAnswered ? 'passed' : 'blocked'}">
+                <div>
+                  <div style="font-size:0.8rem;font-weight:700">Gate 2: Required Exit Questionnaire Answers</div>
+                  <div class="tabular" style="font-size:0.74rem;color:var(--text-sub)">
+                    ${gates.answeredRequiredCount} of ${gates.totalRequiredCount} required questions have saved answers
+                    ${req.answersSavedAt ? `· Draft saved ${esc(req.answersSavedAt)}` : '· No answers saved yet'}
+                  </div>
+                </div>
+                <span class="badge ${gates.allRequiredAnswered ? 'badge-success' : 'badge-warning'}">
+                  ${gates.allRequiredAnswered ? 'Complete' : `${gates.totalRequiredCount - gates.answeredRequiredCount} Missing`}
+                </span>
+              </div>
+            </div>
+
+            <!-- Read-only Exit Questions & Answers -->
+            <div style="border:1px solid var(--border);border-radius:6px;padding:10px 12px;background:var(--surface-alt);margin-bottom:12px">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                <span class="field-lbl" style="margin:0">Saved Exit Questionnaire Responses</span>
+                <span style="font-size:0.71rem;color:var(--text-muted)">Saved answers update live when employee saves</span>
+              </div>
+              ${activeQs
+                .map((q) => {
+                  const ans = req.answers?.[q.id];
+                  const hasAns = ans !== undefined && ans !== null && String(ans).trim() !== '';
+                  return `
+                    <div class="qa-item">
+                      <div style="font-size:0.77rem;font-weight:600;color:var(--text)">
+                        ${esc(q.prompt)}
+                        ${q.required ? `<span style="color:var(--danger);font-size:0.7rem"> *Required</span>` : ''}
+                      </div>
+                      <div style="font-size:0.79rem;margin-top:3px;color:${hasAns ? 'var(--text-sub)' : 'var(--warning)'}">
+                        ${hasAns ? esc(ans) : 'Awaiting employee response'}
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+
+            ${
+              req.status === 'offboarding'
+                ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                    <span style="font-size:0.74rem;color:var(--text-muted)">
+                      ${
+                        gates.readyToComplete
+                          ? 'Both backend gates satisfied. Ready to finalize offboarding.'
+                          : 'Locked until proposed last working date passes and required answers are saved.'
+                      }
+                    </span>
+                    <button type="button" class="btn btn-success btn-sm" id="btnCompleteOffboarding" ${gates.readyToComplete ? '' : 'disabled'}>
+                      Complete Offboarding &amp; Deactivate Account
+                    </button>
+                  </div>`
+                : `<div style="font-size:0.77rem;font-weight:600;color:var(--success)">
+                    Offboarding finalized. Staff record and user login account are marked inactive.
+                  </div>`
+            }
+          </div>
+        `
+        : '';
+
+      document.getElementById('caseDrawer').innerHTML = `
+        <div class="drawer-header">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="avatar" style="width:42px;height:42px;font-size:0.88rem">${esc(initialsOf(req.staffName))}</div>
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <h3 id="drawerStaffName" style="margin:0;font-size:1.05rem;font-weight:700">${esc(req.staffName)}</h3>
+                <span class="badge ${st.badgeClass}">${esc(st.label)}</span>
+                <span class="badge ${req.accountActive ? 'badge-neutral' : 'badge-danger'}">
+                  ${req.accountActive ? 'Account Active' : 'Account Inactive'}
+                </span>
+              </div>
+              <div style="font-size:0.77rem;color:var(--text-sub);margin-top:2px">
+                <span class="tabular">${esc(req.staffId)}</span> · ${esc(req.role)} · ${esc(req.department)} · ${esc(req.branch)}
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-icon" id="closeDrawerBtn" aria-label="Close drawer">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <!-- Workflow Stepper -->
+          <div>
+            ${stepperHtml}
+            <div style="font-size:0.73rem;color:var(--text-muted);margin-top:6px">
+              Approving a request transitions it straight to <strong>Offboarding</strong> and writes resignation &amp; last-working-date fields onto the staff profile.
+            </div>
+          </div>
+
+          <!-- Resignation Details -->
+          <div class="box-card">
+            <div class="box-title">
+              <span>Resignation Submission Details</span>
+              <span class="tabular" style="font-size:0.73rem;font-weight:500;color:var(--text-muted)">ID: ${esc(req.id)}</span>
+            </div>
+
+            <div class="meta-grid">
+              <div>
+                <span class="field-lbl">Submitted Date</span>
+                <div class="tabular" style="font-weight:600;font-size:0.82rem">${esc(formatDate(req.submittedDate))}</div>
+              </div>
+              <div>
+                <span class="field-lbl">Proposed Last Working Day</span>
+                <div class="tabular" style="font-weight:600;font-size:0.82rem">${esc(formatDate(req.proposedLastWorkingDate))}</div>
+              </div>
+              <div>
+                <span class="field-lbl">Reason for Leaving</span>
+                <div style="font-weight:600;font-size:0.82rem">${esc(req.reasonForLeaving || 'Not specified')}</div>
+              </div>
+            </div>
+
+            <span class="field-lbl">Resignation Letter Text</span>
+            <div class="letter-box">${esc(req.letterText)}</div>
+
+            <div class="attachment-row">
+              <div>
+                <div style="font-weight:650;font-size:0.8rem">${esc(req.fileName)}</div>
+                <div class="tabular" style="font-size:0.72rem;color:var(--text-muted)">Signed attachment · ${esc(req.fileSize)}</div>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button type="button" class="btn btn-xs" id="drawerPreviewLetterBtn">Preview Letter</button>
+                <button type="button" class="btn btn-xs btn-primary" id="drawerDownloadLetterBtn">Download Letter</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- HR Notes & Review Decision -->
+          <div class="box-card muted">
+            <div class="box-title">
+              <span>HR Review Notes &amp; Stage Actions</span>
+              <span style="font-family:monospace;font-size:0.7rem;color:var(--text-muted)">PATCH /requests/${esc(req.id)}/review</span>
+            </div>
+
+            <label class="field-lbl" for="drawerHrNotes">HR Notes (visible to employee)</label>
+            <textarea id="drawerHrNotes" class="textarea" rows="3" placeholder="Record review comments, handover instructions, or rejection reason..." ${canEditNotes ? '' : 'readonly'}>${esc(req.hrNotes)}</textarea>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px">
+              ${
+                canEditNotes
+                  ? `<button type="button" class="btn btn-sm" id="btnSaveHrNote">Save Note</button>`
+                  : `<span style="font-size:0.73rem;color:var(--text-muted)">Notes locked after case closure.</span>`
+              }
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                ${reviewButtonsHtml}
+              </div>
+            </div>
+          </div>
+
+          ${readinessHtml}
+        </div>
+      `;
+
+      document.getElementById('closeDrawerBtn')?.addEventListener('click', closeCaseDrawer);
+
+      document.getElementById('drawerPreviewLetterBtn')?.addEventListener('click', () => openLetterModal(req));
+      document.getElementById('drawerDownloadLetterBtn')?.addEventListener('click', () => {
+        showToast(`Downloaded ${req.fileName}`);
+      });
+
+      document.getElementById('btnSaveHrNote')?.addEventListener('click', () => {
+        req.hrNotes = document.getElementById('drawerHrNotes').value.trim();
+        showToast('HR note saved.');
+        renderHrQueueTab();
+      });
+
+      document.getElementById('btnStartReview')?.addEventListener('click', () => {
+        req.hrNotes = document.getElementById('drawerHrNotes').value.trim();
+        req.status = 'under_review';
+        showToast(`Moved ${req.staffName} to Under Review.`);
+        renderHrQueueTab();
+        renderCaseDrawer();
+      });
+
+      document.getElementById('btnApproveOffboard')?.addEventListener('click', () => {
+        const noteVal = document.getElementById('drawerHrNotes').value.trim();
+        openConfirmDialog({
+          title: 'Approve Resignation & Start Offboarding',
+          bodyHtml: `Approving <strong>${esc(req.staffName)}</strong>'s resignation will move the case directly to <strong>Offboarding</strong>, unlock the exit questionnaire on their profile, and write resignation and last working date (<strong>${esc(formatDate(req.proposedLastWorkingDate))}</strong>) to their staff record.`,
+          confirmLabel: 'Approve & Start Offboarding',
+          confirmBtnClass: 'btn-primary',
+          onConfirm: () => {
+            req.hrNotes = noteVal;
+            req.status = 'offboarding';
+            showToast(`Approved. ${req.staffName} is now in Offboarding.`);
+            renderHrQueueTab();
+            renderCaseDrawer();
+          }
+        });
+      });
+
+      document.getElementById('btnRejectReq')?.addEventListener('click', () => {
+        const noteVal = document.getElementById('drawerHrNotes').value.trim();
+        if (!noteVal) {
+          showToast('Please enter an HR note explaining the rejection reason.');
+          document.getElementById('drawerHrNotes').focus();
+          return;
+        }
+        openConfirmDialog({
+          title: 'Reject Resignation Request',
+          bodyHtml: `Rejecting this request closes the current submission for <strong>${esc(req.staffName)}</strong> with your HR note. The employee will be able to submit a new resignation request from their self-service screen.`,
+          confirmLabel: 'Reject Request',
+          confirmBtnClass: 'btn-danger',
+          onConfirm: () => {
+            req.hrNotes = noteVal;
+            req.status = 'rejected';
+            showToast(`Rejected resignation request for ${req.staffName}.`);
+            renderHrQueueTab();
+            renderCaseDrawer();
+          }
+        });
+      });
+
+      document.getElementById('simulateDateBtn')?.addEventListener('click', () => {
+        req.proposedLastWorkingDate = '2026-12-01';
+        showToast(`Simulated last working date reached (${formatDate(req.proposedLastWorkingDate)}).`);
+        renderHrQueueTab();
+        renderCaseDrawer();
+      });
+
+      document.getElementById('btnCompleteOffboarding')?.addEventListener('click', () => {
+        openConfirmDialog({
+          title: 'Complete Offboarding & Deactivate Account',
+          bodyHtml: `Completing offboarding for <strong>${esc(req.staffName)}</strong> (${esc(req.staffId)}) will mark both their <strong>staff record</strong> and <strong>portal/mobile login account</strong> inactive. This action cannot be undone.`,
+          confirmLabel: 'Complete Offboarding',
+          confirmBtnClass: 'btn-danger',
+          onConfirm: () => {
+            req.status = 'completed';
+            req.accountActive = false;
+            showToast(`Offboarding completed. ${req.staffName}'s account is now inactive.`);
+            renderHrQueueTab();
+            renderCaseDrawer();
+          }
+        });
+      });
+    }
+
+    function renderHrQuestionsTab() {
+      const activeQs = questions.filter((q) => q.active);
+      const archivedQs = questions.filter((q) => !q.active);
+
+      document.getElementById('hrSubContent').innerHTML = `
+        <div class="setup-grid">
+          <!-- Left: Add Question Card -->
+          <form class="panel" style="padding:18px" id="addQuestionForm">
+            <h3 style="margin:0 0 4px;font-size:0.95rem;font-weight:700">Add Exit Question</h3>
+            <p style="margin:0 0 14px;font-size:0.78rem;color:var(--text-muted)">
+              Questions appear automatically for employees once HR approves their resignation into Offboarding.
+            </p>
+
+            <div style="margin-bottom:12px">
+              <label class="field-lbl" for="qPromptInput">Question Prompt *</label>
+              <textarea id="qPromptInput" class="textarea" rows="3" placeholder="e.g. Confirm all branch vault keys and company devices have been handed over." required></textarea>
+            </div>
+
+            <div style="margin-bottom:12px">
+              <label class="field-lbl" for="qTypeSelect">Answer Type</label>
+              <select id="qTypeSelect" class="select">
+                <option value="short_text">Short Text (short_text)</option>
+                <option value="long_text">Long Text (long_text)</option>
+                <option value="yes_no">Yes / No (yes_no)</option>
+                <option value="date">Date (date)</option>
+              </select>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;font-weight:600;margin-bottom:16px;cursor:pointer">
+              <input type="checkbox" id="qRequiredCheck" checked />
+              <span>Required to complete offboarding</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary" style="width:100%">Add Question</button>
+
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:0.74rem;color:var(--text-muted)">
+              Note: Existing questions cannot be edited in place. To revise wording, archive the question and create an updated prompt.
+            </div>
+          </form>
+
+          <!-- Right: Active & Archived Questions -->
+          <div class="panel" style="padding:18px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+              <div>
+                <h3 style="margin:0;font-size:0.95rem;font-weight:700">Active Exit Questions (${activeQs.length})</h3>
+                <div style="font-size:0.76rem;color:var(--text-muted)">Required questions gate offboarding completion</div>
+              </div>
+              <button type="button" class="btn btn-xs" id="toggleArchivedBtn">
+                ${showArchivedQuestions ? `Hide Archived (${archivedQs.length})` : `Show Archived (${archivedQs.length})`}
+              </button>
+            </div>
+
+            ${
+              activeQs.length === 0
+                ? `<div class="empty-box">No active exit questions configured.</div>`
+                : activeQs
+                    .map(
+                      (q, i) => `
+                  <div class="q-card">
+                    <div>
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px">
+                        <span class="badge badge-neutral tabular">#${i + 1}</span>
+                        <span class="badge badge-info">${esc(getAnswerTypeLabel(q.type))}</span>
+                        <span class="badge ${q.required ? 'badge-warning' : 'badge-neutral'}">
+                          ${q.required ? 'Required' : 'Optional'}
+                        </span>
+                      </div>
+                      <div style="font-size:0.84rem;font-weight:600;color:var(--text)">${esc(q.prompt)}</div>
+                    </div>
+                    <button type="button" class="btn btn-xs btn-danger-outline" data-archive-q="${esc(q.id)}">Archive</button>
+                  </div>
+                `
+                    )
+                    .join('')
+            }
+
+            ${
+              showArchivedQuestions
+                ? `<div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
+                    <div class="field-lbl" style="margin-bottom:8px">Archived Questions (${archivedQs.length})</div>
+                    ${
+                      archivedQs.length === 0
+                        ? `<div style="font-size:0.78rem;color:var(--text-muted)">No archived questions.</div>`
+                        : archivedQs
+                            .map(
+                              (q) => `
+                          <div class="q-card" style="background:var(--surface-alt);opacity:0.78">
+                            <div>
+                              <div style="display:flex;gap:6px;margin-bottom:4px">
+                                <span class="badge badge-neutral">Archived</span>
+                                <span class="badge badge-neutral">${esc(getAnswerTypeLabel(q.type))}</span>
+                              </div>
+                              <div style="font-size:0.82rem;color:var(--text-sub)">${esc(q.prompt)}</div>
+                            </div>
+                          </div>
+                        `
+                            )
+                            .join('')
+                    }
+                  </div>`
+                : ''
+            }
+          </div>
+        </div>
+      `;
+
+      document.getElementById('addQuestionForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const prompt = document.getElementById('qPromptInput').value.trim();
+        const type = document.getElementById('qTypeSelect').value;
+        const required = document.getElementById('qRequiredCheck').checked;
+        if (!prompt) return;
+
+        questions.push({
+          id: 'q-' + Date.now(),
+          order: questions.length + 1,
+          prompt,
+          type,
+          required,
+          active: true
+        });
+        showToast('Added exit question (POST /api/offboarding/questions).');
+        renderHrQuestionsTab();
+      });
+
+      document.getElementById('toggleArchivedBtn')?.addEventListener('click', () => {
+        showArchivedQuestions = !showArchivedQuestions;
+        renderHrQuestionsTab();
+      });
+
+      document.querySelectorAll('[data-archive-q]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const qObj = questions.find((item) => item.id === btn.dataset.archiveQ);
+          if (!qObj) return;
+          openConfirmDialog({
+            title: 'Archive Exit Question',
+            bodyHtml: `Archiving "<strong>${esc(qObj.prompt)}</strong>" marks it inactive (<code>DELETE /api/offboarding/questions/${esc(qObj.id)}</code>) so it will no longer appear on new offboarding questionnaires.`,
+            confirmLabel: 'Archive Question',
+            confirmBtnClass: 'btn-danger',
+            onConfirm: () => {
+              qObj.active = false;
+              showToast('Question archived.');
+              renderHrQuestionsTab();
+            }
+          });
+        });
+      });
+    }
+
+    /* ============================================================
+       PART 2: STAFF SELF-SERVICE (/offboarding) RENDERING
+       ============================================================ */
+    function getSelfStaffContext() {
+      if (selectedSelfStaffId === NEW_STAFF_PROFILE.staffId) {
+        const existing = requests.find((r) => r.staffId === NEW_STAFF_PROFILE.staffId);
+        return {
+          profile: NEW_STAFF_PROFILE,
+          latestRequest: existing || null
+        };
+      }
+      const req = requests.find((r) => r.staffId === selectedSelfStaffId);
+      return {
+        profile: req
+          ? {
+              staffId: req.staffId,
+              staffName: req.staffName,
+              role: req.role,
+              department: req.department,
+              branch: req.branch,
+              email: req.email
+            }
+          : NEW_STAFF_PROFILE,
+        latestRequest: req || null
+      };
+    }
+
+    function renderStaffSelfService() {
+      const { profile, latestRequest } = getSelfStaffContext();
+
+      // Sync draft answers when switching staff
+      if (latestRequest && latestRequest.status === 'offboarding') {
+        if (selfDraftAnswers._reqId !== latestRequest.id) {
+          selfDraftAnswers = { _reqId: latestRequest.id, ...(latestRequest.answers || {}) };
+        }
+      }
+
+      const staffOptions = [
+        `<option value="${NEW_STAFF_PROFILE.staffId}" ${selectedSelfStaffId === NEW_STAFF_PROFILE.staffId ? 'selected' : ''}>
+          ${esc(NEW_STAFF_PROFILE.staffName)} (${esc(NEW_STAFF_PROFILE.staffId)}) — No Active Request
+        </option>`,
+        ...requests.map((r) => {
+          const st = getStatusMeta(r.status);
+          return `<option value="${esc(r.staffId)}" ${selectedSelfStaffId === r.staffId ? 'selected' : ''}>
+            ${esc(r.staffName)} (${esc(r.staffId)}) — ${esc(st.label)}
+          </option>`;
+        })
+      ].join('');
+
+      let mainCardHtml = '';
+
+      // Case A: No request yet OR latest request was rejected -> Show submission form
+      if (!latestRequest || latestRequest.status === 'rejected') {
+        const rejectedBanner =
+          latestRequest && latestRequest.status === 'rejected'
+            ? `<div class="banner banner-danger">
+                <strong>Previous request rejected (${esc(formatDate(latestRequest.submittedDate))}):</strong>
+                ${esc(latestRequest.hrNotes || 'Your previous submission was rejected by HR.')} You may submit a new resignation request below.
+              </div>`
+            : '';
+
+        mainCardHtml = `
+          ${rejectedBanner}
+          <form class="panel" style="padding:20px" id="staffSubmitResignationForm">
+            <div style="margin-bottom:14px">
+              <h2 style="margin:0 0 4px;font-size:1.05rem;font-weight:700">Submit Resignation Request</h2>
+              <p style="margin:0;font-size:0.8rem;color:var(--text-muted)">
+                Submitting creates an active request for HR review (<code>POST /api/offboarding/mine</code>). Only one active request is permitted per staff member.
+              </p>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+              <div>
+                <label class="field-lbl" for="ssLastDate">Proposed Last Working Date *</label>
+                <input type="date" id="ssLastDate" class="input" min="${TODAY}" required />
+                <div style="font-size:0.71rem;color:var(--text-muted);margin-top:3px">Must be today (${TODAY}) or a future date</div>
+              </div>
+              <div>
+                <label class="field-lbl" for="ssReasonSelect">Reason for Leaving (Optional)</label>
+                <select id="ssReasonSelect" class="select">
+                  <option value="">Select a reason (optional)</option>
+                  <option value="Career advancement opportunity">Career advancement opportunity</option>
+                  <option value="Relocation">Relocation</option>
+                  <option value="Pursuing further education">Pursuing further education</option>
+                  <option value="Personal / family reasons">Personal / family reasons</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px">
+              <label class="field-lbl" for="ssLetterText">Resignation Letter Text *</label>
+              <textarea id="ssLetterText" class="textarea" rows="5" placeholder="Write your formal resignation letter addressed to People Operations..." required></textarea>
+            </div>
+
+            <div style="margin-bottom:16px">
+              <label class="field-lbl" for="ssLetterFile">Signed Resignation Letter (PDF, DOC, DOCX · Max 10 MB) *</label>
+              <input type="file" id="ssLetterFile" class="input" accept=".pdf,.doc,.docx" required />
+              <div id="ssFileHint" style="font-size:0.72rem;color:var(--text-muted);margin-top:4px">
+                Accepted formats: .pdf, .doc, .docx up to 10 MB.
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border)">
+              <span style="font-size:0.74rem;color:var(--text-muted)">
+                Note: Submitted requests cannot be self-withdrawn unless rejected by HR.
+              </span>
+              <button type="submit" class="btn btn-primary">Submit Resignation</button>
+            </div>
+          </form>
+        `;
+      } else {
+        // Case B: Active or Completed Request (submitted, under_review, offboarding, completed)
+        const st = getStatusMeta(latestRequest.status);
+        const activeQs = getActiveQuestions();
+
+        let stageSectionHtml = '';
+
+        if (latestRequest.status === 'submitted' || latestRequest.status === 'under_review') {
+          stageSectionHtml = `
+            <div class="banner banner-info" style="margin-top:14px;margin-bottom:0">
+              Your resignation request is currently <strong>${esc(st.label)}</strong>. Exit questionnaire prompts will unlock here once HR approves your resignation and moves it into offboarding.
+            </div>
+          `;
+        } else if (latestRequest.status === 'offboarding') {
+          stageSectionHtml = `
+            <div class="box-card" style="margin-top:16px">
+              <div class="box-title">
+                <span>Exit Questionnaire (POST /api/offboarding/mine/answers)</span>
+                <span class="tabular" style="font-size:0.73rem;font-weight:500;color:var(--text-muted)">
+                  ${latestRequest.answersSavedAt ? `Last saved: ${esc(latestRequest.answersSavedAt)}` : 'Not saved yet'}
+                </span>
+              </div>
+              <p style="margin:0 0 14px;font-size:0.79rem;color:var(--text-muted)">
+                Complete all required exit questions below and save your responses so HR can finalize your offboarding after your last working day.
+              </p>
+
+              <form id="staffExitAnswersForm" style="display:flex;flex-direction:column;gap:14px">
+                ${activeQs
+                  .map((q) => {
+                    const currentVal = selfDraftAnswers[q.id] ?? '';
+                    let fieldControl = '';
+                    if (q.type === 'yes_no') {
+                      fieldControl = `
+                        <div class="yesno-group" role="group">
+                          <button type="button" class="yesno-btn ${currentVal === 'Yes' ? 'active' : ''}" data-yn-qid="${esc(q.id)}" data-yn-val="Yes">Yes</button>
+                          <button type="button" class="yesno-btn ${currentVal === 'No' ? 'active' : ''}" data-yn-qid="${esc(q.id)}" data-yn-val="No">No</button>
+                        </div>
+                      `;
+                    } else if (q.type === 'long_text') {
+                      fieldControl = `<textarea class="textarea" rows="3" data-ans-qid="${esc(q.id)}" placeholder="Enter your response...">${esc(currentVal)}</textarea>`;
+                    } else if (q.type === 'date') {
+                      fieldControl = `<input type="date" class="input" style="max-width:220px" data-ans-qid="${esc(q.id)}" value="${esc(currentVal)}" />`;
+                    } else {
+                      fieldControl = `<input type="text" class="input" data-ans-qid="${esc(q.id)}" placeholder="Enter your response..." value="${esc(currentVal)}" />`;
+                    }
+
+                    return `
+                      <div style="border-top:1px solid var(--border);padding-top:12px">
+                        <label class="field-lbl" style="text-transform:none;font-size:0.81rem;color:var(--text);margin-bottom:6px">
+                          ${esc(q.prompt)}
+                          ${q.required ? `<span style="color:var(--danger)"> *Required</span>` : `<span style="color:var(--text-muted);font-weight:500"> (Optional)</span>`}
+                        </label>
+                        ${fieldControl}
+                      </div>
+                    `;
+                  })
+                  .join('')}
+
+                <div style="display:flex;justify-content:flex-end;padding-top:8px;border-top:1px solid var(--border)">
+                  <button type="submit" class="btn btn-primary">Save Exit Answers</button>
+                </div>
+              </form>
+            </div>
+          `;
+        } else if (latestRequest.status === 'completed') {
+          stageSectionHtml = `
+            <div class="box-card muted" style="margin-top:16px">
+              <div class="box-title">
+                <span>Offboarding Completed Summary</span>
+                <span class="badge badge-success">Account Deactivated</span>
+              </div>
+              <p style="margin:0 0 12px;font-size:0.8rem;color:var(--text-sub)">
+                Your offboarding was finalized following your last working day on <strong>${esc(formatDate(latestRequest.proposedLastWorkingDate))}</strong>. Below is a read-only record of your submitted exit questionnaire.
+              </p>
+              ${activeQs
+                .map((q) => {
+                  const ans = latestRequest.answers?.[q.id] || 'No response recorded';
+                  return `
+                    <div class="qa-item">
+                      <div style="font-size:0.78rem;font-weight:600;color:var(--text)">${esc(q.prompt)}</div>
+                      <div style="font-size:0.8rem;color:var(--text-sub);margin-top:2px">${esc(ans)}</div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          `;
+        }
+
+        mainCardHtml = `
+          <div class="panel" style="padding:20px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:14px">
+              <div>
+                <h2 style="margin:0;font-size:1.05rem;font-weight:700">Your Resignation Record</h2>
+                <div class="tabular" style="font-size:0.75rem;color:var(--text-muted);margin-top:2px">
+                  Request ID: ${esc(latestRequest.id)} · Submitted ${esc(formatDate(latestRequest.submittedDate))}
+                </div>
+              </div>
+              <span class="badge ${st.badgeClass}">${esc(st.label)}</span>
+            </div>
+
+            <div class="meta-grid">
+              <div>
+                <span class="field-lbl">Proposed Last Working Day</span>
+                <div class="tabular" style="font-weight:600;font-size:0.84rem">${esc(formatDate(latestRequest.proposedLastWorkingDate))}</div>
+              </div>
+              <div>
+                <span class="field-lbl">Reason for Leaving</span>
+                <div style="font-weight:600;font-size:0.84rem">${esc(latestRequest.reasonForLeaving || 'Not specified')}</div>
+              </div>
+              <div>
+                <span class="field-lbl">Signed Letter</span>
+                <div>
+                  <button type="button" class="btn btn-xs" id="ssDownloadLetterBtn">Download ${esc(latestRequest.fileName)}</button>
+                </div>
+              </div>
+            </div>
+
+            ${
+              latestRequest.hrNotes
+                ? `<div class="banner banner-warning" style="margin-bottom:12px">
+                    <strong>HR Note:</strong> ${esc(latestRequest.hrNotes)}
+                  </div>`
+                : ''
+            }
+
+            <span class="field-lbl">Submitted Resignation Letter</span>
+            <div class="letter-box">${esc(latestRequest.letterText)}</div>
+
+            ${stageSectionHtml}
+          </div>
+        `;
+      }
+
+      document.getElementById('appRoot').innerHTML = `
+        <div class="ss-shell">
+          <header class="page-header" style="margin-bottom:14px">
+            <div>
+              <div class="eyebrow">Staff Self-Service · Profile</div>
+              <h1 class="page-title">Resignation &amp; Offboarding</h1>
+              <p class="page-sub">Submit a resignation request, download your signed letter, and complete exit questions during offboarding.</p>
+            </div>
+          </header>
+
+          <!-- Preview Staff Switcher -->
+          <div class="ss-switcher-bar">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar">${esc(initialsOf(profile.staffName))}</div>
+              <div>
+                <div style="font-weight:700;font-size:0.85rem">${esc(profile.staffName)}</div>
+                <div style="font-size:0.74rem;color:var(--text-muted)">${esc(profile.role)} · ${esc(profile.branch)}</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <label for="ssStaffSwitcher" style="font-size:0.75rem;font-weight:600;color:var(--text-muted)">Preview Staff:</label>
+              <select id="ssStaffSwitcher" class="select" style="width:auto;min-width:255px;height:32px;padding:0 8px">
+                ${staffOptions}
+              </select>
+            </div>
+          </div>
+
+          ${mainCardHtml}
+        </div>
+      `;
+
+      document.getElementById('ssStaffSwitcher')?.addEventListener('change', (e) => {
+        selectedSelfStaffId = e.target.value;
+        selfDraftAnswers = {};
+        selfSelectedFile = null;
+        renderStaffSelfService();
+      });
+
+      document.getElementById('ssDownloadLetterBtn')?.addEventListener('click', () => {
+        if (latestRequest) showToast(`Downloaded ${latestRequest.fileName} (GET /api/offboarding/requests/${latestRequest.id}/letter)`);
+      });
+
+      // File validation on self-service upload
+      document.getElementById('ssLetterFile')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        const hint = document.getElementById('ssFileHint');
+        if (!file) {
+          selfSelectedFile = null;
+          return;
+        }
+        const extOk = /\.(pdf|doc|docx)$/i.test(file.name);
+        const sizeOk = file.size <= 10 * 1024 * 1024;
+        if (!extOk) {
+          hint.style.color = 'var(--danger)';
+          hint.textContent = 'Invalid file format. Only PDF, DOC, or DOCX files are accepted.';
+          e.target.value = '';
+          selfSelectedFile = null;
+          return;
+        }
+        if (!sizeOk) {
+          hint.style.color = 'var(--danger)';
+          hint.textContent = 'File exceeds the 10 MB maximum upload limit.';
+          e.target.value = '';
+          selfSelectedFile = null;
+          return;
+        }
+        selfSelectedFile = file;
+        hint.style.color = 'var(--success)';
+        hint.textContent = `Selected: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+      });
+
+      // Submit Resignation Form
+      document.getElementById('staffSubmitResignationForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const lastDate = document.getElementById('ssLastDate').value;
+        const reason = document.getElementById('ssReasonSelect').value;
+        const letterText = document.getElementById('ssLetterText').value.trim();
+        const fileInput = document.getElementById('ssLetterFile');
+        const file = selfSelectedFile || fileInput.files?.[0];
+
+        if (!lastDate || dayDiffFromToday(lastDate) < 0) {
+          showToast('Proposed last working date cannot be in the past.');
+          return;
+        }
+        if (!letterText || !file) {
+          showToast('Resignation letter text and signed file attachment are required.');
+          return;
+        }
+
+        openConfirmDialog({
+          title: 'Submit Resignation Request',
+          bodyHtml: `Submitting creates an active resignation request for HR review with proposed last working date <strong>${esc(formatDate(lastDate))}</strong>. Note: active requests cannot be withdrawn once submitted unless rejected by HR.`,
+          confirmLabel: 'Confirm & Submit',
+          confirmBtnClass: 'btn-primary',
+          onConfirm: () => {
+            const newReq = {
+              id: 'req-' + String(Date.now()).slice(-3),
+              staffId: profile.staffId,
+              staffName: profile.staffName,
+              role: profile.role,
+              department: profile.department,
+              branch: profile.branch,
+              email: profile.email,
+              accountActive: true,
+              status: 'submitted',
+              submittedDate: TODAY,
+              proposedLastWorkingDate: lastDate,
+              reasonForLeaving: reason,
+              letterText,
+              fileName: file.name,
+              fileSize: `${Math.max(1, Math.round(file.size / 1024))} KB`,
+              hrNotes: '',
+              answers: {},
+              answersSavedAt: null
+            };
+            requests = requests.filter((r) => r.staffId !== profile.staffId);
+            requests.unshift(newReq);
+            selfSelectedFile = null;
+            showToast('Resignation request submitted (POST /api/offboarding/mine).');
+            renderStaffSelfService();
+          }
+        });
+      });
+
+      // Exit Questionnaire Inputs
+      document.querySelectorAll('[data-yn-qid]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selfDraftAnswers[btn.dataset.ynQid] = btn.dataset.ynVal;
+          renderStaffSelfService();
+        });
+      });
+
+      document.querySelectorAll('[data-ans-qid]').forEach((el) => {
+        const handler = (e) => {
+          selfDraftAnswers[el.dataset.ansQid] = e.target.value;
+        };
+        el.addEventListener('input', handler);
+        el.addEventListener('change', handler);
+      });
+
+      document.getElementById('staffExitAnswersForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!latestRequest || latestRequest.status !== 'offboarding') return;
+        const cleaned = {};
+        getActiveQuestions().forEach((q) => {
+          if (selfDraftAnswers[q.id] !== undefined) {
+            cleaned[q.id] = selfDraftAnswers[q.id];
+          }
+        });
+        latestRequest.answers = cleaned;
+        latestRequest.answersSavedAt = `${TODAY} 12:18`;
+        showToast('Exit answers saved (POST /api/offboarding/mine/answers).');
+        renderStaffSelfService();
+      });
+    }
+
+    /* ============================================================
+       GLOBAL EVENT LISTENERS
+       ============================================================ */
+    document.querySelectorAll('[data-app-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appMode = btn.dataset.appMode;
+        document.querySelectorAll('[data-app-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+        closeCaseDrawer();
+        updateRouteBadge();
+        if (appMode === 'hr') renderHrView();
+        else renderStaffSelfService();
+      });
+    });
+
+    document.getElementById('caseDrawerBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'caseDrawerBackdrop') closeCaseDrawer();
+    });
+
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll('.modal-overlay').forEach((ov) => {
+      ov.addEventListener('click', (e) => {
+        if (e.target === ov) ov.classList.remove('open');
+      });
+    });
+
+    // Initial Render
+    updateRouteBadge();
+    renderHrView();
+  </script>
+</body>
+</html>

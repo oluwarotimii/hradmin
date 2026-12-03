@@ -71,8 +71,10 @@ const  LeaveRequestCard = () => {
           setLeaveRequests(pendingRequests);
         } else {
           console.warn('Failed to fetch leave requests from API:', response.message);
-          // Set to empty array if API call fails
+          // Surface scope/permission errors in the widget. A manager without
+          // an assigned branch cannot see a branch-scoped clearance queue.
           setLeaveRequests([]);
+          setError(response.message || 'Unable to load pending leave requests.');
         }
       } catch (err) {
         console.error('Error fetching pending leave requests:', err);

@@ -332,7 +332,7 @@ export const isTokenExpired = (token: string): boolean => {
   }
 };
 
-// Callback for authentication failure (401/403)
+// Callback for authentication failure (invalid or expired authentication token).
 let onAuthFailed: (() => void) | null = null;
 
 // Set the auth failed callback
@@ -356,14 +356,17 @@ export const setupAxiosInterceptors = (): void => {
     }
   );
 
-  // Response interceptor to handle token expiration and refresh
+  // Response interceptor to refresh expired tokens. A 403 means the user is
+  // authenticated but lacks permission or required scope; it must not clear
+  // their session.
   axios.interceptors.response.use(
     (response) => response,
     async (error) => {
       const originalRequest = error.config;
 
-      // If error is 401/403 and we haven't tried to refresh yet
-      if ((error.response?.status === 401 || error.response?.status === 403) && !originalRequest._retry) {
+      // Only 401 indicates an expired/invalid token. Permission and scope
+      // failures (403) should be returned to the calling feature unchanged.
+      if (error.response?.status === 401 && !originalRequest._retry) {
         // If already refreshing, queue this request
         if (isRefreshing) {
           return new Promise((resolve) => {
@@ -397,8 +400,8 @@ export const setupAxiosInterceptors = (): void => {
         isRefreshing = false;
       }
 
-      // If still 401/403 after refresh attempt or no refresh token
-      if (error.response?.status === 401 || error.response?.status === 403) {
+      // If still unauthorized after a refresh attempt, end the session.
+      if (error.response?.status === 401) {
         if (onAuthFailed) {
           onAuthFailed();
         }
