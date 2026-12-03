@@ -8,7 +8,8 @@ const errorMessage = (error: any, fallback: string) => error?.response?.data?.me
 export type OffboardingQuestion = {
   id: number;
   question_text: string;
-  response_type: 'short_text' | 'long_text' | 'yes_no' | 'date';
+  response_type: 'short_text' | 'long_text' | 'yes_no' | 'date' | 'dropdown' | 'single_choice' | 'multiple_choice' | 'rating' | 'acknowledgement' | 'number';
+  options?: string[];
   is_required: number | boolean;
   sort_order: number;
   answer_text?: string | null;
@@ -22,6 +23,8 @@ export type ResignationRequest = {
   employee_id?: string;
   department?: string;
   designation?: string;
+  branch_id?: number | null;
+  branch_name?: string | null;
   letter_text: string;
   letter_file_name?: string;
   proposed_last_working_date: string;
@@ -29,7 +32,7 @@ export type ResignationRequest = {
   status: 'submitted' | 'under_review' | 'rejected' | 'withdrawn' | 'offboarding' | 'completed';
   employee_submitted_at: string;
   hr_notes?: string;
-  offboarding_answers?: Array<{ question_text: string; answer_text: string; answered_at: string }>;
+  offboarding_answers?: Array<{ question_id?: number; question_text: string; answer_text: string; answered_at: string }>;
 };
 
 export const getMyOffboarding = async () => {
@@ -67,7 +70,7 @@ export const completeOffboarding = async (id: number) => {
   catch (error) { return { success: false, message: errorMessage(error, 'Could not complete offboarding') }; }
 };
 
-export const addOffboardingQuestion = async (question: { question_text: string; response_type: OffboardingQuestion['response_type']; is_required: boolean; sort_order: number }) => {
+export const addOffboardingQuestion = async (question: { question_text: string; response_type: OffboardingQuestion['response_type']; options?: string[]; is_required: boolean; sort_order: number }) => {
   try { const { data } = await axios.post(`${base}/questions`, question, { headers: headers() }); return data; }
   catch (error) { return { success: false, message: errorMessage(error, 'Could not add offboarding question') }; }
 };
