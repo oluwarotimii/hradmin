@@ -52,6 +52,18 @@ export default function AttendanceStaffCardsView({ onOpenDetailed }: { onOpenDet
   const [exportOpen, setExportOpen] = useState(false);
   const [exportRange, setExportRange] = useState<DateRange>(() => monthRange(0));
   const [exporting, setExporting] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkDate, setBulkDate] = useState<string>(() => localDateKey(new Date()));
+  const [bulkStaffIds, setBulkStaffIds] = useState<number[]>([]);
+  const [bulkStatus, setBulkStatus] = useState('present');
+  const [bulkCheckIn, setBulkCheckIn] = useState('');
+  const [bulkCheckOut, setBulkCheckOut] = useState('');
+  const [bulkNotes, setBulkNotes] = useState('');
+  const [bulkOverrideReason, setBulkOverrideReason] = useState('');
+  const [bulkRecords, setBulkRecords] = useState<AttendanceRecord[]>([]);
+  const [bulkPreviewed, setBulkPreviewed] = useState(false);
+  const [bulkPreviewLoading, setBulkPreviewLoading] = useState(false);
+  const [bulkSaving, setBulkSaving] = useState(false);
   const [notice, setNotice] = useState('');
 
   const today = new Date();
@@ -234,6 +246,79 @@ export default function AttendanceStaffCardsView({ onOpenDetailed }: { onOpenDet
     }
   };
 
+  const openBulkEditor = () => {
+    setBulkDate(localDateKey(new Date()));
+    setBulkStaffIds(filtered.map(person => person.userId));
+    setBulkStatus('present');
+    setBulkCheckIn('');
+    setBulkCheckOut('');
+    setBulkNotes('');
+    setBulkOverrideReason('');
+    setBulkRecords([]);
+    setBulkPreviewed(false);
+    setBulkOpen(true);
+  };
+
+  const previewBulkEdit = async () => {
+    if (!bulkDate || bulkDate > localDateKey(new Date())) {
+      setError('Choose a valid date that is today or earlier.');
+      return;
+    }
+    if (!bulkStaffIds.length) {
+      setError('Select at least one staff member for the bulk edit.');
+      return;
+    }
+    setBulkPreviewLoading(true);
+    setError('');
+    try {
+      const rows = await loadRecordsForRange({ start: bulkDate, end: bulkDate });
+      const selected = new Set(bulkStaffIds);
+      setBulkRecords(rows.filter(record => selected.has(Number(record.user_id))));
+      setBulkPreviewed(true);
+    } catch (cause: any) {
+      setError(cause?.message || 'Could not preview attendance records');
+      setBulkPreviewed(false);
+    } finally {
+      setBulkPreviewLoading(false);
+    }
+  };
+
+  const applyBulkEdit = async () => {
+    if (!canEdit || !bulkPreviewed || !bulkRecords.length) return;
+    setBulkSaving(true);
+    setError('');
+    let updated = 0;
+    let failed = 0;
+    const failures: string[] = [];
+    try {
+      for (let index = 0; index < bulkRecords.length; index += 5) {
+        const batch = bulkRecords.slice(index, index + 5);
+        const results = await Promise.all(batch.map(record => updateAttendanceRecord(record.id, {
+          status: bulkStatus,
+          ...(bulkCheckIn ? { check_in_time: `${bulkCheckIn}:00` } : {}),
+          ...(bulkCheckOut ? { check_out_time: `${bulkCheckOut}:00` } : {}),
+          ...(bulkNotes.trim() ? { notes: bulkNotes.trim() } : {}),
+          override_non_working_day: Boolean(bulkOverrideReason.trim()),
+          override_reason: bulkOverrideReason.trim() || undefined,
+        })));
+        results.forEach((result, resultIndex) => {
+          if (result.success) updated += 1;
+          else {
+            failed += 1;
+            if (failures.length < 3) failures.push(`${batch[resultIndex].date.slice(0, 10)}: ${result.message || 'update failed'}`);
+          }
+        });
+      }
+      setBulkOpen(false);
+      setNotice(failed
+        ? `Updated ${updated} of ${bulkRecords.length} records. ${failed} could not be updated: ${failures.join(' · ')}`
+        : `Updated ${updated} attendance records.`);
+      await load();
+    } finally {
+      setBulkSaving(false);
+    }
+  };
+
   const monthLabel = monthStart.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   const calendarCells = [...Array(monthStart.getDay()).fill(null), ...monthDates];
 
@@ -244,11 +329,13 @@ export default function AttendanceStaffCardsView({ onOpenDetailed }: { onOpenDet
       .ac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:15px}.ac-card{padding:17px;background:#fff;border:1px solid var(--line);border-radius:14px;cursor:pointer;transition:border-color .15s,box-shadow .15s}.ac-card:hover{border-color:#94a3b8;box-shadow:0 6px 18px #0f172a12}.ac-card.expanded{grid-column:1/-1;border-color:#60a5fa;cursor:default}.ac-head{display:flex;align-items:center;gap:11px}.ac-avatar{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:#dbeafe;color:#1e3a8a;font-weight:800}.ac-person{flex:1;min-width:0}.ac-name{font-size:14px;font-weight:700;overflow-wrap:anywhere}.ac-meta{margin-top:3px;font-size:11px;color:var(--muted)}.ac-score{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}.ac-score small{display:block;font-weight:500;color:var(--muted)}
       .ac-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:14px;padding-top:13px;border-top:1px solid #e2e8f0}.ac-dcell{text-align:center;min-width:0}.ac-dlabel{display:block;margin-bottom:5px;color:#475569;font-size:10px;font-weight:650}.ac-pill{width:100%;min-height:45px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid transparent;border-radius:8px;font-size:10px;font-weight:800;cursor:pointer}.ac-pill-status{line-height:1.1}.ac-checkin{display:block;font-size:9px;font-weight:700;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}.ac-status-present,.ac-status-holiday_working,.ac-status-early_departure{background:#059669;color:#fff;border-color:#047857}.ac-status-late{background:#d97706;color:#fff;border-color:#b45309}.ac-status-absent{background:#dc2626;color:#fff;border-color:#b91c1c}.ac-status-leave{background:#0284c7;color:#fff;border-color:#0369a1}.ac-status-half_day{background:#ea580c;color:#fff;border-color:#c2410c}.ac-status-off,.ac-status-weekend,.ac-status-holiday,.ac-status-excused{background:#475569;color:#fff;border-color:#334155}.ac-status-weekend{background:#334155;border-color:#1e293b}.ac-status-off{background:#6d28d9;border-color:#5b21b6}.ac-status-none{background:#e2e8f0;color:#334155;border:1px dashed #94a3b8}.ac-foot{display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;color:var(--muted);font-size:11px}.ac-month{margin-top:15px;padding-top:15px;border-top:1px solid var(--line)}.ac-monthnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.ac-monthnav strong{font-size:15px}.ac-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.ac-week{padding:5px;text-align:center;color:#475569;font-size:10px;font-weight:700}.ac-blank,.ac-day{height:48px}.ac-day{display:flex;flex-direction:column;justify-content:space-between;text-align:left;padding:4px 6px;border:1px solid transparent;border-radius:7px;cursor:pointer;font-size:11px}.ac-day:disabled{cursor:default;opacity:.6}.ac-tag{font-size:9px;font-weight:750}.ac-stats{display:flex;gap:15px;flex-wrap:wrap;margin-top:12px;padding:11px;background:#f1f5f9;border-radius:9px;color:#334155;font-size:11px}.ac-loading{padding:15px;text-align:center;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;color:#1e3a8a;font-size:13px;font-weight:600}.ac-overlay{position:fixed;inset:0;z-index:120;background:#0f172a99;display:grid;place-items:center;padding:16px;backdrop-filter:blur(3px)}.ac-modal{width:min(470px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 24px 70px #0f172a40;border:1px solid #dbe3ef}.ac-modal-head{padding:18px 20px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.ac-modal-head h2{margin:0;font-size:17px}.ac-modal-head p{margin:4px 0 0;color:#64748b;font-size:12px}.ac-modal-body{padding:20px}.ac-detail-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:13px}.ac-detail-row span{color:#64748b}.ac-modal label{display:block;margin:12px 0 5px;font-size:12px;font-weight:700;color:#475569}.ac-modal input,.ac-modal select,.ac-modal textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:13px}.ac-modal input:focus,.ac-modal select:focus,.ac-modal textarea:focus{outline:3px solid #dbeafe;border-color:#2563eb}.ac-time-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ac-modal-foot{padding:14px 20px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:8px}.ac-export-presets{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.ac-toast{padding:10px 12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;border-radius:8px;margin-bottom:12px;font-size:13px}
       .ac-day.ac-status-present,.ac-day.ac-status-holiday_working,.ac-day.ac-status-early_departure{background:#a7f3d0;color:#065f46;border-color:#6ee7b7}.ac-day.ac-status-late{background:#fde68a;color:#92400e;border-color:#fcd34d}.ac-day.ac-status-absent{background:#fecaca;color:#991b1b;border-color:#fca5a5}.ac-day.ac-status-leave{background:#bae6fd;color:#075985;border-color:#7dd3fc}.ac-day.ac-status-half_day{background:#fed7aa;color:#9a3412;border-color:#fdba74}.ac-day.ac-status-weekend{background:#e2e8f0;color:#334155;border-color:#cbd5e1}.ac-day.ac-status-off{background:#ddd6fe;color:#5b21b6;border-color:#c4b5fd}.ac-day.ac-status-holiday,.ac-day.ac-status-excused{background:#cbd5e1;color:#334155;border-color:#94a3b8}.ac-day.ac-status-none{background:#f8fafc;color:#64748b;border-color:#e2e8f0}
+      .ac-modal.wide{width:min(700px,100%)}.ac-modal input[type=checkbox]{width:auto}.ac-bulk-section{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-top:13px;background:#fff}.ac-bulk-section h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#475569;margin:0 0 9px}.ac-bulk-staff{max-height:160px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:3px;border:1px solid #e2e8f0;border-radius:8px;padding:7px}.ac-bulk-staff label{display:flex!important;align-items:center;gap:8px;margin:0!important;padding:7px;border-radius:6px;font-size:12px!important;font-weight:550!important}.ac-bulk-staff label:hover{background:#f8fafc}.ac-bulk-hint{font-size:11px;color:#64748b;margin:5px 0 0}
       @media(max-width:640px){.attendance-cards{padding:16px}.ac-grid{grid-template-columns:1fr}.ac-day{height:38px;align-items:center;justify-content:center}.ac-tag{font-size:8px}}
     `}</style>
     <header className="ac-top"><div><div style={{ fontSize: 10, color: '#1e40af', fontWeight: 800, letterSpacing: '.08em' }}>PEOPLE · ATTENDANCE</div><h1>Staff attendance</h1><p>Recent attendance for active staff. Open a card to review the full month.</p></div>
       <div className="ac-controls"><label style={{ position: 'relative' }}><Search size={14} style={{ position: 'absolute', left: 9, top: 11, color: '#64748b' }} /><input style={{ paddingLeft: 29, width: 205 }} placeholder="Search staff" value={query} onChange={event => setQuery(event.target.value)} /></label>
         <select aria-label="Filter by branch" value={branch} onChange={event => setBranch(event.target.value)}><option value="all">All branches</option>{branches.map(item => <option key={item.id} value={String(item.id)}>{item.name}</option>)}</select>
+        {canEdit && <button type="button" className="ac-btn" onClick={openBulkEditor}>Bulk edit</button>}
         <button type="button" className="ac-btn" onClick={() => { setExportRange(monthRange(0)); setExportOpen(true); }}><Download size={14} />Export</button>
         {onOpenDetailed && <button type="button" className="ac-btn" onClick={onOpenDetailed}><FileSpreadsheet size={14} />Detailed tools</button>}
         <button type="button" className="ac-btn" onClick={() => void load()} disabled={busy}><RefreshCw size={14} />Refresh</button>
@@ -306,6 +393,24 @@ export default function AttendanceStaffCardsView({ onOpenDetailed }: { onOpenDet
         <div className="ac-export-presets"><button type="button" className="ac-btn" onClick={() => setExportRange(monthRange(0))}>This month · {monthRange(0).start.slice(0, 7)}</button><button type="button" className="ac-btn" onClick={() => setExportRange(monthRange(-1))}>Previous month · {monthRange(-1).start.slice(0, 7)}</button></div>
         <p style={{ color: '#64748b', fontSize: 12, margin: 0 }}>Quick month exports include the entire calendar month. Custom dates can cover any available historical range.</p>
       </div><footer className="ac-modal-foot"><button type="button" className="ac-btn" disabled={exporting} onClick={() => setExportOpen(false)}>Cancel</button><button type="button" className="ac-btn primary" disabled={exporting} onClick={() => void exportCsv(exportRange)}>{exporting ? 'Preparing CSV…' : 'Download CSV'}</button></footer>
+    </section></div>}
+
+    {bulkOpen && <div className="ac-overlay" onClick={() => !bulkSaving && !bulkPreviewLoading && setBulkOpen(false)}><section className="ac-modal wide" role="dialog" aria-modal="true" aria-labelledby="attendance-bulk-title" onClick={event => event.stopPropagation()}>
+      <header className="ac-modal-head"><div><h2 id="attendance-bulk-title">Bulk edit attendance</h2><p>Apply one attendance update to multiple staff on a single day.</p></div><button type="button" className="ac-btn" aria-label="Close" disabled={bulkSaving || bulkPreviewLoading} onClick={() => setBulkOpen(false)}><X size={16} /></button></header>
+      <div className="ac-modal-body">
+        <section className="ac-bulk-section" style={{ marginTop: 0 }}><h3>1 · Choose a day</h3><label htmlFor="bulk-date" style={{ marginTop: 0 }}>Attendance date</label><input id="bulk-date" type="date" max={todayKey} value={bulkDate} onChange={event => { setBulkDate(event.target.value); setBulkPreviewed(false); }} /><p className="ac-bulk-hint">Bulk editing is limited to one day per update.</p></section>
+        <section className="ac-bulk-section"><h3>2 · Select staff ({bulkStaffIds.length} selected)</h3><div id="bulk-staff-list" className="ac-bulk-staff">
+          {staff.map(person => <label key={person.userId}><input type="checkbox" checked={bulkStaffIds.includes(person.userId)} onChange={event => { setBulkStaffIds(current => event.target.checked ? [...new Set([...current, person.userId])] : current.filter(id => id !== person.userId)); setBulkPreviewed(false); }} />{person.name}<span style={{ color: '#64748b', fontWeight: 400 }}>{person.department ? `· ${person.department}` : ''}</span></label>)}
+          {!staff.length && <span style={{ padding: 8, color: '#64748b', fontSize: 12 }}>No active staff are available.</span>}
+        </div><p className="ac-bulk-hint">Choose from active staff. Only selected people with an existing attendance record on this date will be changed.</p></section>
+        <section className="ac-bulk-section"><h3>3 · Choose the changes</h3><div className="ac-time-row"><div><label htmlFor="bulk-status" style={{ marginTop: 0 }}>Set status</label><select id="bulk-status" value={bulkStatus} onChange={event => setBulkStatus(event.target.value)}>{[['present','Present'],['late','Late'],['absent','Absent'],['leave','On leave'],['half_day','Half day'],['off','Off day'],['weekend','Weekend'],['excused','Excused duty']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div><div><label htmlFor="bulk-notes" style={{ marginTop: 0 }}>Shared note (optional)</label><input id="bulk-notes" value={bulkNotes} onChange={event => setBulkNotes(event.target.value)} placeholder="Leave blank to keep existing notes" /></div></div>
+          <div className="ac-time-row" style={{ marginTop: 10 }}><div><label htmlFor="bulk-check-in" style={{ marginTop: 0 }}>Set clock-in (optional)</label><input id="bulk-check-in" type="time" value={bulkCheckIn} onChange={event => setBulkCheckIn(event.target.value)} /></div><div><label htmlFor="bulk-check-out" style={{ marginTop: 0 }}>Set clock-out (optional)</label><input id="bulk-check-out" type="time" value={bulkCheckOut} onChange={event => setBulkCheckOut(event.target.value)} /></div></div><p className="ac-bulk-hint">Blank time fields preserve each selected record’s current time.</p>
+          <label htmlFor="bulk-override-reason">Closed day / holiday / leave override reason (if required)</label><textarea id="bulk-override-reason" rows={2} value={bulkOverrideReason} onChange={event => setBulkOverrideReason(event.target.value)} placeholder="The server requires a reason when the schedule blocks an update" />
+        </section>
+        <button type="button" className="ac-btn" style={{ marginTop: 12 }} disabled={bulkPreviewLoading || !bulkStaffIds.length || !bulkDate || bulkDate > todayKey} onClick={() => void previewBulkEdit()}>{bulkPreviewLoading ? <><RefreshCw size={14} />Loading preview…</> : 'Preview this day'}</button>
+        {bulkPreviewed && <div style={{ marginTop: 14, border: '1px solid #bfdbfe', background: '#eff6ff', borderRadius: 9, padding: 12 }}><b style={{ fontSize: 13 }}>{bulkRecords.length} record{bulkRecords.length === 1 ? '' : 's'} found for {formatDate(bulkDate, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</b><p style={{ margin: '4px 0 0', color: '#475569', fontSize: 12 }}>Will set status to {statusNames[bulkStatus] || bulkStatus}{bulkCheckIn ? ` · clock-in ${bulkCheckIn}` : ''}{bulkCheckOut ? ` · clock-out ${bulkCheckOut}` : ''}{bulkNotes.trim() ? ' · shared note included' : ''}. No other dates are affected.</p>{bulkRecords.length > 0 && <div style={{ maxHeight: 145, overflowY: 'auto', marginTop: 8, background: '#fff', border: '1px solid #dbeafe', borderRadius: 7, padding: '4px 10px' }}>{bulkRecords.map(record => { const person = staff.find(item => item.userId === Number(record.user_id)); return <div key={record.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '5px 0', borderBottom: '1px solid #f1f5f9', fontSize: 11 }}><span>{person?.name || `Staff #${record.user_id}`}</span><span>{statusNames[normalizeStatus(record.status)] || record.status} · in {record.check_in_time?.slice(0, 5) || '—'} · out {record.check_out_time?.slice(0, 5) || '—'}</span></div>; })}</div>}</div>}
+      </div>
+      <footer className="ac-modal-foot"><button type="button" className="ac-btn" disabled={bulkSaving || bulkPreviewLoading} onClick={() => setBulkOpen(false)}>Cancel</button><button type="button" className="ac-btn primary" disabled={bulkSaving || bulkPreviewLoading || !bulkPreviewed || !bulkRecords.length} onClick={() => void applyBulkEdit()}>{bulkSaving ? 'Updating records…' : `Apply to ${bulkRecords.length} records`}</button></footer>
     </section></div>}
   </div>;
 }
