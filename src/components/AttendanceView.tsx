@@ -57,7 +57,7 @@ interface AttendanceWithStaff extends AttendanceRecord {
   branch_name?: string;
 }
 
-const AttendanceView = () => {
+const AttendanceView = ({ onReturnToCards }: { onReturnToCards?: () => void } = {}) => {
   const { hasPermission } = useAuth();
   const colSpanCount = 7 + (hasPermission('attendance:manage') ? 1 : 0);
   // Calendar view temporarily disabled
@@ -145,6 +145,7 @@ const AttendanceView = () => {
     check_out_time: '17:00:00',
     status: 'present' as 'present' | 'late' | 'half_day',
     notes: '',
+    override_reason: '',
   });
 
   // Edit form
@@ -337,12 +338,15 @@ const AttendanceView = () => {
 
     try {
       const response = await createManualAttendance({
+        user_id: manualForm.user_id,
         date: manualForm.date,
         check_in_time: manualForm.check_in_time,
         check_out_time: manualForm.check_out_time,
         status: manualForm.status,
-        location_coordinates: { longitude: 0, latitude: 0 },
         location_address: 'Manual entry',
+        notes: manualForm.notes,
+        override_non_working_day: Boolean(manualForm.override_reason.trim()),
+        override_reason: manualForm.override_reason.trim() || undefined,
       });
 
       if (response.success) {
@@ -401,6 +405,7 @@ const AttendanceView = () => {
       check_out_time: '17:00:00',
       status: 'present',
       notes: '',
+      override_reason: '',
     });
   };
 
@@ -853,6 +858,7 @@ const AttendanceView = () => {
 
   const renderListView = () => (
     <div className="space-y-6">
+      {onReturnToCards && <div className="flex justify-end"><button type="button" className="btn btn-outline" onClick={onReturnToCards}><Calendar className="w-4 h-4 mr-2" />Staff card overview</button></div>}
       {/* Date range — always visible so staff from any past period (not just
           the current month) are one click away. */}
       <div className="card p-4">
@@ -1318,7 +1324,7 @@ const AttendanceView = () => {
                   >
                     <option value="">Select Employee</option>
                     {staffMembers.map(staff => (
-                      <option key={staff.id} value={staff.id}>
+                      <option key={staff.id} value={staff.userId}>
                         {staff.name}
                       </option>
                     ))}
@@ -1368,6 +1374,16 @@ const AttendanceView = () => {
                     <option value="late">Late</option>
                     <option value="half_day">Half Day</option>
                   </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Reason for working on a closed day / holiday / leave (if applicable)</label>
+                  <textarea
+                    className="input w-full"
+                    rows={2}
+                    value={manualForm.override_reason}
+                    onChange={(e) => setManualForm({ ...manualForm, override_reason: e.target.value })}
+                    placeholder="Required only when overriding the staff member's schedule"
+                  />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">Notes</label>

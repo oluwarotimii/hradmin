@@ -300,7 +300,7 @@ const LeaveManagementView = () => {
       if (requestSequence !== refreshSequence.current) return;
 
       const transformedRequests = requestRows.map((req: any) => {
-        const transformedStatus = req.status==='approved'?'Approved':req.status==='rejected'?'Declined':req.status==='cleared'?'Awaiting HR':req.status==='submitted'?'Pending':req.status==='cancelled'?'Declined':'Active';
+        const transformedStatus = req.status==='approved'?'Approved':req.status==='rejected'?'Declined':req.status==='cleared'?'Awaiting HR':req.status==='submitted'?'Awaiting Manager':req.status==='cancelled'?'Declined':'Active';
         const requestId = req?.id ?? req?.leave_request_id ?? req?.leaveRequestId;
         const staffUserId = req?.user_id ?? req?.userId ?? req?.staff_id ?? req?.staffId;
         return {
@@ -350,7 +350,7 @@ const LeaveManagementView = () => {
           .filter((b: any) => !!b.staffId)
       );
     } else {
-      setLeaveBalances([{staffId:'1',sick:{used:2,total:5},annual:{used:8,total:14,firstHalf:5,secondHalf:3,rollover:0},paternity:{used:0,total:3},bereaved:{used:1,total:3},maternity:{used:0,total:90}}]);
+      setLeaveBalances([]);
       if (balancesPromise?.message) setError((prev: any) => prev || balancesPromise.message);
     }
     hasLoadedOnce.current = true;

@@ -276,13 +276,17 @@ export const getStaffLeaveAllocationCards = async (params?: PaginationParams): P
 
         // Match the normal staff list in deployments that have not received
         // the dedicated active-staff allocation endpoint yet.
-        const activeStaffResult = await getAllStaff(1, 1000);
+        const activeStaffResult = await getAllStaff(1, 1000, { status: 'active' });
         if (!activeStaffResult.success || !activeStaffResult.staff) {
           return { success: false, message: activeStaffResult.message || 'Could not load active staff' };
         }
-        const eligibleUserIds = new Set(activeStaffResult.staff.map((staff: any) =>
-          Number(staff.user_id || staff.userId || staff.id)
-        ));
+        const eligibleUserIds = new Set(activeStaffResult.staff
+          .filter((staff: any) => {
+            const staffStatus = String(staff.status || 'active').toLowerCase();
+            const accountStatus = String(staff.user_status || staff.userStatus || 'active').toLowerCase();
+            return !['inactive', 'terminated', 'resigned', 'suspended'].includes(staffStatus) && accountStatus === 'active';
+          })
+          .map((staff: any) => Number(staff.user_id || staff.userId || staff.id)));
 
         const grouped = new Map<number, StaffLeaveAllocationGroup>();
         for (const allocation of allAllocations) {

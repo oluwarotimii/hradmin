@@ -8,6 +8,7 @@ import { AttendanceChart } from "./components/AttendanceChart";
 const DepartmentChart = lazy(() => import("./components/DepartmentChart").then(module => ({ default: module.DepartmentChart })));
 import LeaveRequestCard from "./components/LeaveRequestCard";
 import { RecentHires } from "./components/RecentHires";
+import AttendanceStaffCardsView from "./components/AttendanceStaffCardsView";
 import AttendanceView from "./components/AttendanceView";
 import { EmployeesView } from "./components/EmployeesView";
 import { DepartmentManagementView } from "./components/DepartmentManagementView";
@@ -21,6 +22,7 @@ import LeaveManagementView from "./components/LeaveManagementView";
 import LeaveAllocationView from "./components/LeaveAllocationView";
 import AttendanceLocationsView from "./components/AttendanceLocationsView";
 import AttendanceReportView from "./components/AttendanceReportView";
+import OffboardingView from "./components/OffboardingView";
 import KPIView from "./components/KPIView";
 import HolidayManagementView from "./components/HolidayManagementView";
 import TimeOffManagementView from "./components/TimeOffManagementView";
@@ -51,6 +53,7 @@ import {
   Award,
   Target,
   CalendarDays,
+  FileCheck,
   MapPin,
   ChevronRight,
   UserCheck,
@@ -111,6 +114,7 @@ function Sidebar({ activeView, onNavigate, user }: SidebarProps) {
     { key: "leave-allocations", label: "Leave Allocations", icon: CalendarDays },
     { key: "time-off", label: "Time Off", icon: Umbrella },
     { key: "attendance", label: "Attendance", icon: Clock },
+    { key: "offboarding", label: "Resignation & Offboarding", icon: FileCheck },
     { key: "attendance-locations", label: "Locations", icon: MapPin },
     { key: "branches", label: "Branch Management", icon: Building },
     { key: "departments", label: "Department Management", icon: Building },
@@ -217,6 +221,8 @@ export default function App() {
   const [isSystemInitialized, setIsSystemInitialized] = useState<boolean|null>(null); // null = checking, true/false = result
   const [forceUpdate, setForceUpdate] = useState(0); // Force re-render on login
   const [activeView, setActiveView] = useState("dashboard");
+  const [isStaffProfileOpen, setIsStaffProfileOpen] = useState(false);
+  const [attendanceCardsMode, setAttendanceCardsMode] = useState(true);
   const [preAuthView, setPreAuthView] = useState<string | null>(null);
   const [notificationPanelOpen, setNotificationPanelOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -594,7 +600,7 @@ export default function App() {
         );
 
       case "allstaff":
-        return <AllStaffView initialSelectedStaff={selectedStaffFromSearch} />;
+        return <AllStaffView initialSelectedStaff={selectedStaffFromSearch} onProfileVisibilityChange={setIsStaffProfileOpen} />;
 
       case "offdays":
         return <OffDaysView />;
@@ -606,13 +612,18 @@ export default function App() {
         return <LeaveAllocationView />;
 
       case "attendance":
-        return <AttendanceView />;
+        return attendanceCardsMode
+          ? <AttendanceStaffCardsView onOpenDetailed={() => setAttendanceCardsMode(false)} />
+          : <AttendanceView onReturnToCards={() => setAttendanceCardsMode(true)} />;
 
       case "attendance-locations":
         return <AttendanceLocationsView />;
 
       case "attendance-reports":
         return <AttendanceReportView />;
+
+      case "offboarding":
+        return <OffboardingView />;
 
       case "branches":
         return <BranchManagementView />;
@@ -703,6 +714,11 @@ export default function App() {
         return {
           title: "Attendance Tracking",
           subtitle: "Monitor employee attendance and work hours"
+        };
+      case "offboarding":
+        return {
+          title: "Resignation & Offboarding",
+          subtitle: "Submit resignation letters and manage employee exits"
         };
       case "attendance-locations":
         return {
@@ -1111,8 +1127,8 @@ export default function App() {
         </header>
 
         {/* Main Content */}
-        <div className="px-8 py-10 max-w-7xl mx-auto">
-          {pageInfo.title && (
+        <div className="px-8 py-10 max-w-7xl mx-auto" style={activeView === 'allstaff' && isStaffProfileOpen ? { padding: '24px 20px 64px' } : undefined}>
+          {pageInfo.title && !(activeView === 'allstaff' && isStaffProfileOpen) && (
             <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
                 <h1 className="text-3xl font-bold text-primary tracking-tight">{pageInfo.title}</h1>

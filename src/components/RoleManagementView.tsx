@@ -91,8 +91,12 @@ const PermissionPicker = ({
         maxHeight: '14rem', overflowY: 'auto', background: '#f8fafc'
       }}>
         {visible.length > 0 ? (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0' }}>
-            {visible.map((permission, idx) => {
+          <div style={{ padding: '.25rem .7rem' }}>
+            {Array.from(new Set(visible.map(permission => (permission as any).category || 'Other'))).map(category => (
+              <section key={category} style={{ marginBottom: '.45rem' }}>
+                <div style={{ padding: '.45rem .15rem .3rem', borderBottom: '1px solid #e2e8f0', color: '#64748b', fontSize: '.67rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }}>{category}</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))' }}>
+            {visible.filter(permission => ((permission as any).category || 'Other') === category).map((permission, idx) => {
               const key = extractKey(permission);
               const isChecked = selectedPermissions.includes(key);
               return (
@@ -118,6 +122,9 @@ const PermissionPicker = ({
                 </label>
               );
             })}
+                </div>
+              </section>
+            ))}
           </div>
         ) : (
           <p style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8', fontSize: '0.8125rem' }}>
@@ -339,7 +346,12 @@ const RoleManagementView = () => {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', color: '#0f172a' }}>
+
+      <section style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', padding: '1.35rem 1.5rem', borderRadius: '1rem', background: 'linear-gradient(120deg,#eff6ff,#ffffff 70%)', border: '1px solid #dbeafe' }}>
+        <div><div style={{ color: '#1e40af', fontSize: '.7rem', fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase' }}>Access control</div><h2 style={{ margin: '.3rem 0', fontSize: '1.45rem', letterSpacing: '-.025em' }}>Roles & permissions</h2><p style={{ margin: 0, color: '#64748b', fontSize: '.85rem' }}>Build role access from the current system permission catalog, including recruitment and offboarding.</p></div>
+        <button onClick={() => { resetForm(); setShowCreateForm(true); }} style={{ display: 'inline-flex', alignItems: 'center', gap: '.5rem', background: '#1e40af', color: 'white', border: 0, borderRadius: '.65rem', padding: '.7rem 1rem', fontSize: '.85rem', fontWeight: 700, cursor: 'pointer' }}><Plus size={16}/> Create role</button>
+      </section>
 
       {/* ── Toast notifications ── */}
       {successMessage && (
@@ -375,7 +387,7 @@ const RoleManagementView = () => {
       )}
 
       {/* ── Stats ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.875rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.875rem' }}>
         {[
           { label: 'Total Roles', value: totalRoles, icon: Shield, bg: '#dbeafe', fg: '#2563eb', accent: '#bfdbfe' },
           { label: 'Admin Roles', value: adminRoles, icon: Lock, bg: '#ede9fe', fg: '#7c3aed', accent: '#ddd6fe' },
@@ -415,24 +427,6 @@ const RoleManagementView = () => {
       </div>
 
       {/* ── Action Bar ── */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <button
-          onClick={() => { resetForm(); setShowCreateForm(true); }}
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-            background: '#2563eb', color: 'white',
-            border: 'none', borderRadius: '0.5rem',
-            padding: '0.5rem 1rem', fontSize: '0.875rem', fontWeight: 600,
-            cursor: 'pointer', transition: 'background 0.15s, transform 0.15s',
-            boxShadow: '0 1px 4px rgba(37,99,235,0.3)'
-          }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = '#1d4ed8'; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = '#2563eb'; }}
-        >
-          <Plus style={{ width: '1rem', height: '1rem' }} />
-          Create New Role
-        </button>
-      </div>
 
       {/* ── MODAL: Create Role ── */}
       {showCreateForm && (
@@ -476,8 +470,8 @@ const RoleManagementView = () => {
         </ModalWrapper>
       )}
 
-      {/* ── Roles Table ── */}
-      <div style={{ background: 'white', borderRadius: '0.75rem', border: '1px solid #f1f5f9', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+      {/* ── Role cards ── */}
+      <div style={{ background: 'white', borderRadius: '1rem', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 2px 8px rgba(15,23,42,.03)' }}>
         <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <h3 style={{ fontWeight: 600, fontSize: '0.9375rem', color: '#0f172a', margin: 0 }}>Existing Roles</h3>
@@ -488,34 +482,13 @@ const RoleManagementView = () => {
           <Layers style={{ width: '1.25rem', height: '1.25rem', color: '#cbd5e1' }} />
         </div>
 
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ background: '#f8fafc' }}>
-                {['Role', 'Description', 'Permissions', 'Created', 'Actions'].map((h, i) => (
-                  <th key={h} style={{
-                    padding: '0.625rem 1rem', textAlign: i === 4 ? 'right' : 'left',
-                    fontSize: '0.7rem', fontWeight: 700, color: '#64748b',
-                    textTransform: 'uppercase', letterSpacing: '0.07em',
-                    borderBottom: '1px solid #f1f5f9'
-                  }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {roles.map((role, idx) => {
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,320px),1fr))', gap: '.85rem', padding: '1rem' }}>
+              {roles.map((role) => {
                 const badge = getRoleBadgeColor(role.name);
                 return (
-                  <tr key={role.id} style={{
-                    borderBottom: idx < roles.length - 1 ? '1px solid #f8fafc' : 'none',
-                    transition: 'background 0.15s'
-                  }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = '#fafafa'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
-                  >
+                  <article key={role.id} style={{ border: '1px solid #e2e8f0', borderRadius: '.85rem', padding: '1rem', background: '#fff', display: 'flex', flexDirection: 'column', gap: '.8rem' }}>
                     {/* Role */}
-                    <td style={{ padding: '0.875rem 1rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '.75rem' }}>
                         <div style={{
                           width: '2.25rem', height: '2.25rem', borderRadius: '0.5rem',
                           background: badge.bg, display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -531,25 +504,10 @@ const RoleManagementView = () => {
                               background: badge.dot, display: 'inline-block'
                             }} />
                           </div>
-                          <p style={{ fontSize: '0.7rem', color: '#94a3b8', margin: 0 }}>
-                            ID: {typeof role.id === 'string' ? role.id.slice(0, 8) : role.id}
-                          </p>
+                          <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '.25rem 0 0', lineHeight: 1.45 }}>{role.description || 'No description provided.'}</p>
                         </div>
                       </div>
-                    </td>
-
-                    {/* Description */}
-                    <td style={{ padding: '0.875rem 1rem', maxWidth: '260px' }}>
-                      <p style={{
-                        fontSize: '0.8125rem', color: '#64748b',
-                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0
-                      }}>
-                        {role.description || <span style={{ color: '#cbd5e1', fontStyle: 'italic' }}>No description</span>}
-                      </p>
-                    </td>
-
-                    {/* Permissions */}
-                    <td style={{ padding: '0.875rem 1rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '.65rem .75rem', borderRadius: '.65rem', background: '#f8fafc' }}>
                       <div style={{
                         display: 'inline-flex', alignItems: 'center', gap: '0.375rem',
                         background: '#f1f5f9', borderRadius: '9999px',
@@ -563,18 +521,11 @@ const RoleManagementView = () => {
                           {(role.permissions?.length ?? 0) === 1 ? 'perm' : 'perms'}
                         </span>
                       </div>
-                    </td>
-
-                    {/* Created */}
-                    <td style={{ padding: '0.875rem 1rem' }}>
-                      <span style={{ fontSize: '0.8125rem', color: '#64748b' }}>
-                        {role.created_at ? new Date(role.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A'}
-                      </span>
-                    </td>
+                      <span style={{ fontSize: '.72rem', color: '#64748b' }}>Created {role.created_at ? new Date(role.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</span>
+                    </div>
 
                     {/* Actions */}
-                    <td style={{ padding: '0.875rem 1rem', textAlign: 'right' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', marginTop: 'auto' }}>
                         <button
                           onClick={() => handleEditClick(role)}
                           style={{
@@ -623,12 +574,9 @@ const RoleManagementView = () => {
                           Delete
                         </button>
                       </div>
-                    </td>
-                  </tr>
+                  </article>
                 );
               })}
-            </tbody>
-          </table>
         </div>
 
         {/* Empty state */}

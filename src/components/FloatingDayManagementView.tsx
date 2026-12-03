@@ -395,7 +395,7 @@ const FloatingDayManagementView = () => {
                     <Td ch={<span style={{ color: T.textSub, fontSize: '0.82rem' }}>{req.cleared_by_name || '-'}</span>} />
                     <Td ch={
                       <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'flex-end' }}>
-                        {(req.status === 'cleared' || (req.status === 'pending' && activeTab === 'all')) && (
+                        {req.status === 'cleared' && (
                           <>
                             <button style={{ ...btnSuccess, padding: '0.4rem 0.75rem', fontSize: '0.75rem' }} onClick={() => openActionModal(req, 'approve')}>
                               <Check size={12} /> Approve
@@ -408,7 +408,7 @@ const FloatingDayManagementView = () => {
                         {req.status === 'approved' && <span style={{ color: T.success, fontSize: '0.75rem', fontWeight: 600 }}>Completed</span>}
                         {req.status === 'rejected' && <span style={{ color: T.danger, fontSize: '0.75rem', fontWeight: 600 }}>Rejected</span>}
                         {req.status === 'cancelled' && <span style={{ color: T.textMuted, fontSize: '0.75rem', fontWeight: 600 }}>Cancelled</span>}
-                        {req.status === 'pending' && activeTab === 'cleared' && <span style={{ color: T.textMuted, fontSize: '0.75rem', fontWeight: 600 }}>Awaiting clearance</span>}
+                        {req.status === 'pending' && <span style={{ color: T.warning, fontSize: '0.75rem', fontWeight: 600 }}>Awaiting manager clearance</span>}
                       </div>
                     } />
                   </tr>

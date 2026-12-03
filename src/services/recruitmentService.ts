@@ -158,7 +158,7 @@ export const getPipeline = (openingId: number) => authenticatedRequest<{stages: 
   if (!stageResponse.data?.success || !applicationResponse.data?.success) throw new Error(stageResponse.data?.message || applicationResponse.data?.message || 'Could not load pipeline');
   return { data: { success: true, data: { stages: stageResponse.data.data.stages, applications: applicationResponse.data.data.applications } } };
 }, 'Could not load pipeline');
-export const createSourcedCandidate = (openingId: number, input: Record<string, unknown>) => authenticatedRequest<{application_id: number}>(() => axios.post(`${RECRUITMENT_ENDPOINT}/openings/${openingId}/applications`, input, { headers: authHeaders() }), 'Could not add candidate');
+export const createSourcedCandidate = (openingId: number, input: FormData) => authenticatedRequest<{application_id: number}>(() => axios.post(`${RECRUITMENT_ENDPOINT}/openings/${openingId}/applications`, input, { headers: authHeaders() }), 'Could not add candidate');
 export const moveCandidate = (applicationId: number, input: Record<string, unknown>) => authenticatedRequest(() => axios.patch(`${RECRUITMENT_ENDPOINT}/applications/${applicationId}/stage`, input, { headers: authHeaders() }), 'Could not update candidate');
 export const getCandidateProfile = (applicationId: number) => authenticatedRequest<any>(() => axios.get(`${RECRUITMENT_ENDPOINT}/applications/${applicationId}`, { headers: authHeaders() }), 'Could not load candidate details');
 export const addCandidateNote = (applicationId: number, input: Record<string, unknown>) => authenticatedRequest(() => axios.post(`${RECRUITMENT_ENDPOINT}/applications/${applicationId}/notes`, input, { headers: authHeaders() }), 'Could not save note');

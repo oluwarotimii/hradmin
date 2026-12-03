@@ -245,44 +245,27 @@ const RecruitmentView = () => {
             </div>
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="table" style={{ minWidth: 900 }}>
-              <thead><tr>
-                <th className="table-header-cell">Job opening</th>
-                <th className="table-header-cell">Department</th>
-                <th className="table-header-cell">Location</th>
-                <th className="table-header-cell">Headcount</th>
-                <th className="table-header-cell">Public ads</th>
-                <th className="table-header-cell">Status</th>
-                <th className="table-header-cell">Actions</th>
-              </tr></thead>
-              <tbody>{openings.map(opening => {
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,360px),1fr))', gap: '.9rem', padding: '1rem' }}>
+              {openings.map(opening => {
                 const tone = statusTone[opening.status];
-                return <tr key={opening.id} className="table-row">
-                  <td className="table-cell">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '.55rem' }}>
-                      <BriefcaseBusiness size={15} color={T.primary} />
-                      <div><div style={{ fontWeight: 700, color: T.text }}>{opening.title}</div><div style={{ marginTop: '.18rem', color: T.textMuted, fontSize: '.7rem' }}>Created {opening.created_at ? new Date(opening.created_at).toLocaleDateString() : '—'}</div></div>
-                    </div>
-                  </td>
-                  <td className="table-cell">{opening.department_name || 'Unassigned'}</td>
-                  <td className="table-cell"><span style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem' }}><MapPin size={13} color={T.textMuted} />{opening.location || opening.branch_name || 'Not set'}</span></td>
-                  <td className="table-cell"><span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}><Users size={14} color={T.textMuted} />{opening.headcount}</span></td>
-                  <td className="table-cell">
-                    {Number(opening.active_postings_count) > 0 ? <span style={{ color: T.primary, fontWeight: 650 }}>{opening.active_postings_count} active</span> : <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.28rem', color: T.textMuted }}><LockKeyhole size={13} /> Private</span>}
-                  </td>
-                  <td className="table-cell"><span style={{ padding: '.25rem .5rem', borderRadius: 99, background: tone.background, color: tone.color, fontSize: '.7rem', fontWeight: 700 }}>{statusLabel[opening.status]}</span></td>
-                  <td className="table-cell"><div style={{display:'flex',gap:'.35rem',alignItems:'center'}}>
+                return <article key={opening.id} style={{ display:'flex', flexDirection:'column', gap:'.9rem', padding:'1rem', border:`1px solid ${T.border}`, borderRadius:12, background:T.surface, minWidth:0 }}>
+                  <div style={{ display:'flex', alignItems:'flex-start', gap:'.7rem' }}>
+                    <span style={{ display:'grid', placeItems:'center', width:38, height:38, borderRadius:11, background:T.primaryPale, color:T.primary, flex:'none' }}><BriefcaseBusiness size={18}/></span>
+                    <div style={{ flex:1, minWidth:0 }}><div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'.5rem' }}><h4 style={{ margin:0, fontSize:'.9rem', fontWeight:750, color:T.text }}>{opening.title}</h4><span style={{ flex:'none', padding:'.25rem .55rem', borderRadius:99, background:tone.background, color:tone.color, fontSize:'.68rem', fontWeight:750 }}>{statusLabel[opening.status]}</span></div><div style={{ marginTop:'.25rem', color:T.textMuted, fontSize:'.7rem' }}>Created {opening.created_at ? new Date(opening.created_at).toLocaleDateString() : '—'}</div></div>
+                  </div>
+                  <div style={{ display:'grid', gridTemplateColumns:'repeat(2,minmax(0,1fr))', gap:'.5rem' }}>
+                    {[['Department', opening.department_name || 'Unassigned'], ['Location', opening.location || opening.branch_name || 'Not set'], ['Hiring', `${opening.headcount} position${opening.headcount === 1 ? '' : 's'}`], ['Public ad', Number(opening.active_postings_count) > 0 ? `${opening.active_postings_count} active` : 'Private']].map(([label,value])=><div key={label} style={{ padding:'.55rem .65rem', borderRadius:8, background:T.surfaceAlt }}><div style={{ fontSize:'.65rem', color:T.textMuted, marginBottom:'.15rem' }}>{label}</div><div style={{ fontSize:'.76rem', color:T.text, fontWeight:650, display:'flex', alignItems:'center', gap:'.25rem' }}>{label==='Location'&&<MapPin size={12}/ >}{label==='Hiring'&&<Users size={12}/ >}{label==='Public ad'&&Number(opening.active_postings_count)===0&&<LockKeyhole size={12}/ >}{value}</div></div>)}
+                  </div>
+                  <div style={{display:'flex',gap:'.4rem',alignItems:'center',flexWrap:'wrap',paddingTop:'.2rem',borderTop:`1px solid ${T.border}`}}>
                     {canReadApplications && <button className="btn btn-outline btn-sm" onClick={()=>setPipelineOpening(opening)} title="Open candidate pipeline"><Users size={14}/> Pipeline</button>}
                     {opening.latest_active_posting_id && <button className="btn btn-outline btn-sm" onClick={()=>window.open(getPublicJobUrl(opening.latest_active_posting_id!), '_blank', 'noopener,noreferrer')} title="Open public job page">Public link</button>}
                     {opening.latest_active_posting_id && canManagePosting && <button className="btn btn-outline btn-sm" onClick={()=>void closePosting(opening)} title="Close public job ad">Close ad</button>}
                     {canUpdateOpening && opening.status==='open' && <button className="btn btn-outline btn-sm" onClick={()=>void changeOpeningStatus(opening,'on_hold')}>Put on hold</button>}
                     {canUpdateOpening && opening.status==='on_hold' && <button className="btn btn-outline btn-sm" onClick={()=>void changeOpeningStatus(opening,'open')}>Resume</button>}
                     {canPublish && opening.status==='open' && <button className="btn btn-outline btn-sm" onClick={()=>{setPostingOpening(opening);setPostingForm({description:'',closing_date:'',application_deadline:'',show_salary_range:false})}} title="Create public job advertisement"><Plus size={14}/> Publish</button>}
-                  </div></td>
-                </tr>;
-              })}</tbody>
-            </table>
+                  </div>
+                </article>;
+              })}
           </div>
         )}
 
