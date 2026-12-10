@@ -1,18 +1,20 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { NotificationPanel } from "./components/NotificationPanel"; // Commented out - not functional
 import { AllStaffView } from "./components/AllStaffView";
 import { BranchManagementView } from "./components/BranchManagementView";
 import { OffDaysView } from "./components/OffDaysView";
 import { StatsCard } from "./components/StatsCard";
 import { AttendanceChart } from "./components/AttendanceChart";
-import { DepartmentChart } from "./components/DepartmentChart";
+const DepartmentChart = lazy(() => import("./components/DepartmentChart").then(module => ({ default: module.DepartmentChart })));
 import LeaveRequestCard from "./components/LeaveRequestCard";
 import { RecentHires } from "./components/RecentHires";
+import AttendanceStaffCardsView from "./components/AttendanceStaffCardsView";
 import AttendanceView from "./components/AttendanceView";
 import { EmployeesView } from "./components/EmployeesView";
 import { DepartmentManagementView } from "./components/DepartmentManagementView";
 import PerformanceView from "./components/PerformanceView";
 import RecruitmentView from "./components/RecruitmentView";
+import PublicJobApplicationPage from "./components/PublicJobApplicationPage";
 import ReportsView from "./components/ReportsView";
 import PayrollView from "./components/PayrollView";
 import AppraisalView from "./components/AppraisalView";
@@ -20,7 +22,7 @@ import LeaveManagementView from "./components/LeaveManagementView";
 import LeaveAllocationView from "./components/LeaveAllocationView";
 import AttendanceLocationsView from "./components/AttendanceLocationsView";
 import AttendanceReportView from "./components/AttendanceReportView";
-import { EmployeeTable } from "./components/EmployeeTable";
+import OffboardingView from "./components/OffboardingView";
 import KPIView from "./components/KPIView";
 import HolidayManagementView from "./components/HolidayManagementView";
 import TimeOffManagementView from "./components/TimeOffManagementView";
@@ -36,7 +38,6 @@ import {
   Users,
   Calendar,
   FileText,
-  BarChart3,
   Settings,
   Search,
   Bell,
@@ -52,13 +53,15 @@ import {
   Award,
   Target,
   CalendarDays,
+  FileCheck,
   MapPin,
   ChevronRight,
   UserCheck,
   HelpCircle,
   Umbrella,
   Gift,
-  History
+  History,
+  BriefcaseBusiness
 } from "lucide-react";
 import { Login } from "./components/Login";
 import { ForgotPasswordView } from "./components/ForgotPasswordView";
@@ -111,9 +114,11 @@ function Sidebar({ activeView, onNavigate, user }: SidebarProps) {
     { key: "leave-allocations", label: "Leave Allocations", icon: CalendarDays },
     { key: "time-off", label: "Time Off", icon: Umbrella },
     { key: "attendance", label: "Attendance", icon: Clock },
+    { key: "offboarding", label: "Resignation & Offboarding", icon: FileCheck },
     { key: "attendance-locations", label: "Locations", icon: MapPin },
     { key: "branches", label: "Branch Management", icon: Building },
     { key: "departments", label: "Department Management", icon: Building },
+    { key: "recruitment", label: "Recruitment", icon: BriefcaseBusiness },
     { key: "holidays", label: "Holidays", icon: CalendarDays },
     { key: "shiftscheduling", label: "Shift Scheduling", icon: Calendar },
   ];
@@ -216,8 +221,9 @@ export default function App() {
   const [isSystemInitialized, setIsSystemInitialized] = useState<boolean|null>(null); // null = checking, true/false = result
   const [forceUpdate, setForceUpdate] = useState(0); // Force re-render on login
   const [activeView, setActiveView] = useState("dashboard");
+  const [isStaffProfileOpen, setIsStaffProfileOpen] = useState(false);
+  const [attendanceCardsMode, setAttendanceCardsMode] = useState(true);
   const [preAuthView, setPreAuthView] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("overview");
   const [notificationPanelOpen, setNotificationPanelOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -230,6 +236,10 @@ export default function App() {
   // Dashboard stats state
   const [dashboardStats, setDashboardStats] = useState<any>(null);
   const [statsLoading, setStatsLoading] = useState(true);
+  const departmentChartData = useMemo(
+    () => (dashboardStats?.departments || []).map((item: any) => ({ name: item.department || 'Unassigned', value: Number(item.count) || 0 })),
+    [dashboardStats?.departments]
+  );
 
   // Cached staff data for search
   const [cachedStaffData, setCachedStaffData] = useState<any[]>([]);
@@ -505,6 +515,7 @@ export default function App() {
   }, []);
 
   const renderDashboardContent = () => {
+    const activeTab = 'overview';
     switch (activeTab) {
       case "overview":
         return (
@@ -512,9 +523,9 @@ export default function App() {
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md-grid-cols-2 lg-grid-cols-3 gap-6">
               <StatsCard
-                title="Total Employees"
-                value={statsLoading ? '...' : dashboardStats?.totalEmployees || 0}
-                change={statsLoading ? '' : `${dashboardStats?.activeEmployees || 0} active`}
+                title="Active Staff"
+                value={statsLoading ? '...' : dashboardStats?.activeEmployees || 0}
+                change={statsLoading ? '' : `${dashboardStats?.totalEmployees || 0} current staff`}
                 changeType="positive"
                 icon={Users}
                 iconColor="bg-blue"
@@ -540,26 +551,14 @@ export default function App() {
             {/* Charts Row */}
             <div className="grid grid-cols-1 lg-grid-cols-2 gap-6">
               <AttendanceChart />
-              <DepartmentChart />
+              <Suspense fallback={<div className="card" style={{ minHeight: 270, display: 'grid', placeItems: 'center', color: '#64748b' }}>Loading department chart…</div>}>
+                <DepartmentChart data={departmentChartData} />
+              </Suspense>
             </div>
 
             {/* Leave Requests */}
             <div className="grid grid-cols-1 gap-6">
               <LeaveRequestCard />
-            </div>
-          </div>
-        );
-      
-      case "employees":
-        return <EmployeeTable />;
-      
-      case "analytics":
-        return (
-          <div className="space-y-6">
-            {/* Charts Row */}
-            <div className="grid grid-cols-1 lg-grid-cols-2 gap-6">
-              <AttendanceChart />
-              <DepartmentChart />
             </div>
           </div>
         );
@@ -596,37 +595,12 @@ export default function App() {
         }
         return (
           <div>
-            {/* Tabs */}
-            <div className="tabs-list mb-8">
-              <button
-                className={`tabs-trigger ${activeTab === "overview" ? "active" : ""}`}
-                onClick={() => setActiveTab("overview")}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Overview</span>
-              </button>
-              <button
-                className={`tabs-trigger ${activeTab === "employees" ? "active" : ""}`}
-                onClick={() => setActiveTab("employees")}
-              >
-                <Users className="w-4 h-4" />
-                <span>Employees</span>
-              </button>
-              <button
-                className={`tabs-trigger ${activeTab === "analytics" ? "active" : ""}`}
-                onClick={() => setActiveTab("analytics")}
-              >
-                <BarChart3 className="w-4 h-4" />
-                <span>Analytics</span>
-              </button>
-            </div>
-
             {renderDashboardContent()}
           </div>
         );
 
       case "allstaff":
-        return <AllStaffView initialSelectedStaff={selectedStaffFromSearch} />;
+        return <AllStaffView initialSelectedStaff={selectedStaffFromSearch} onProfileVisibilityChange={setIsStaffProfileOpen} />;
 
       case "offdays":
         return <OffDaysView />;
@@ -638,13 +612,18 @@ export default function App() {
         return <LeaveAllocationView />;
 
       case "attendance":
-        return <AttendanceView />;
+        return attendanceCardsMode
+          ? <AttendanceStaffCardsView onOpenDetailed={() => setAttendanceCardsMode(false)} />
+          : <AttendanceView onReturnToCards={() => setAttendanceCardsMode(true)} />;
 
       case "attendance-locations":
         return <AttendanceLocationsView />;
 
       case "attendance-reports":
         return <AttendanceReportView />;
+
+      case "offboarding":
+        return <OffboardingView />;
 
       case "branches":
         return <BranchManagementView />;
@@ -728,10 +707,18 @@ export default function App() {
           title: "Leave Management",
           subtitle: "Manage employee leave requests and balances"
         };
+      case "leave-allocations":
+        // Leave Allocations renders its own page heading inside the view.
+        return { title: "", subtitle: "" };
       case "attendance":
         return {
           title: "Attendance Tracking",
           subtitle: "Monitor employee attendance and work hours"
+        };
+      case "offboarding":
+        return {
+          title: "Resignation & Offboarding",
+          subtitle: "Submit resignation letters and manage employee exits"
         };
       case "attendance-locations":
         return {
@@ -854,6 +841,11 @@ export default function App() {
   };
 
   const pageInfo = getPageTitle();
+
+  const publicCareerMatch = window.location.pathname.match(/^\/careers\/(\d+)\/?$/);
+  if (publicCareerMatch) {
+    return <PublicJobApplicationPage postingId={Number(publicCareerMatch[1])} />;
+  }
 
   console.log('isSystemInitialized value:', isSystemInitialized);
 
@@ -1135,13 +1127,15 @@ export default function App() {
         </header>
 
         {/* Main Content */}
-        <div className="px-8 py-10 max-w-7xl mx-auto">
-          <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold text-primary tracking-tight">{pageInfo.title}</h1>
-              <p className="text-secondary mt-2 text-lg font-medium opacity-80">{pageInfo.subtitle}</p>
+        <div className="px-8 py-10 max-w-7xl mx-auto" style={activeView === 'allstaff' && isStaffProfileOpen ? { padding: '24px 20px 64px' } : undefined}>
+          {pageInfo.title && !(activeView === 'allstaff' && isStaffProfileOpen) && (
+            <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <h1 className="text-3xl font-bold text-primary tracking-tight">{pageInfo.title}</h1>
+                <p className="text-secondary mt-2 text-lg font-medium opacity-80">{pageInfo.subtitle}</p>
+              </div>
             </div>
-          </div>
+          )}
 
           {renderContent()}
         </div>

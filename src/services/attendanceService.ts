@@ -48,12 +48,14 @@ export interface AttendanceRecord {
   date: string;
   check_in_time?: string;
   check_out_time?: string;
-  status: 'present' | 'late' | 'absent' | 'half_day' | 'leave' | 'holiday';
+  status: 'present' | 'late' | 'absent' | 'half_day' | 'leave' | 'holiday' | 'holiday-working' | 'weekend' | 'off' | 'excused' | 'early_departure';
   location_coordinates?: string; // POINT format from backend
   location_address?: string;
   location_verified?: boolean;
   actual_working_hours?: number;
   notes?: string;
+  shift_exception_id?: number | null;
+  worked_branch_id?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -343,16 +345,20 @@ export const markAttendanceCheckOut = async (checkOutData: {
 
 // Create manual attendance record
 export const createManualAttendance = async (manualData: {
+  user_id?: number;
   date: string;
-  check_in_time: string;
-  check_out_time: string;
+  check_in_time?: string;
+  check_out_time?: string;
   status: string;
-  location_coordinates: {
+  location_coordinates?: {
     longitude: number;
     latitude: number;
   };
-  location_address: string;
-}): Promise<{ success: boolean; record?: AttendanceRecord; message?: string }> => {
+  location_address?: string;
+  notes?: string;
+  override_non_working_day?: boolean;
+  override_reason?: string;
+}): Promise<{ success: boolean; record?: AttendanceRecord; message?: string; requires_override?: boolean; schedule_type?: string }> => {
   try {
     const token = localStorage.getItem('authToken');
     if (!token) {
@@ -375,6 +381,14 @@ export const createManualAttendance = async (manualData: {
     };
   } catch (error: any) {
     console.error('Error creating manual attendance:', error);
+    if (error.response?.status === 409 && error.response?.data?.requires_override) {
+      return {
+        success: false,
+        requires_override: true,
+        schedule_type: error.response.data.schedule_type,
+        message: error.response.data.message || 'This date requires a reason before adding attendance.'
+      };
+    }
     if (error.response?.status === 401 || error.response?.status === 403) {
       return {
         success: false,

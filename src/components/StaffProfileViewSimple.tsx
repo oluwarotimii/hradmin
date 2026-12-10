@@ -1,5 +1,5 @@
 // Staff Profile View - Comprehensive version with ALL staff details from database
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft, User, Phone, Mail, MapPin, Calendar, Briefcase, FileText, Edit2, Save, X,
   CreditCard, GraduationCap, Award, Activity, AlertCircle, BookOpen, Building2, Clock,
@@ -13,34 +13,49 @@ import { getAllDepartments } from '../services/departmentManagementService';
 import { uploadStaffDocument, getStaffDocuments, deleteStaffDocument, getDocumentBlobUrl, downloadStaffDocument, StaffDocument } from '../services/staffDocumentService';
 import { getAllRoles, Role } from '../services/roleManagementService';
 import { getUserById as getUserByIdForAdmin, resetUserPassword as adminResetUserPassword, updateUserRole as adminUpdateUserRole } from '../services/userManagementService';
-import { getAllLeaveRequests } from '../services/leaveManagementService';
+import { getAllLeaveRequests, getUserLeaveBalance } from '../services/leaveManagementService';
 import statesAndLgas from 'nigeria-state-lga-data';
 import { useAuth } from '../AuthContext';
 import { GuarantorForm } from './GuarantorForm';
 import { T } from '../theme';
-import { Avatar } from './Avatar';
 import { StatusBadge, type BadgeTone } from './StatusBadge';
 
 interface StaffProfileViewProps {
   staff: StaffMember;
+  staffOptions?: StaffMember[];
+  onSelectStaff?: (staff: StaffMember) => void;
   onBack: () => void;
   onUpdate: (staff: StaffMember) => void;
 }
 
-export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewProps) {
-  const { user } = useAuth();
+export function StaffProfileView({ staff, staffOptions = [], onSelectStaff, onBack, onUpdate }: StaffProfileViewProps) {
+  const { user, hasPermission } = useAuth();
   const isSuperAdmin = user?.roleId === 1 || user?.role === 'admin';
+  const canEditStaff = hasPermission('staff:update');
+  const canManageUsers = hasPermission('users:update');
+  const canReadUsers = hasPermission('users:read');
+  const canReadRoles = hasPermission('roles:read');
+  const canAssignUserRole = canManageUsers && canReadUsers && canReadRoles;
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'personal' | 'employment' | 'contact' | 'education' | 'emergency' | 'banking' | 'medical' | 'resignation' | 'documents' | 'guarantors' | 'leaveHistory'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'personal' | 'employment' | 'qualifications' | 'records'>('overview');
+  const [activeRecordsTab, setActiveRecordsTab] = useState<'documents' | 'guarantors' | 'leave'>('documents');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editedStaff, setEditedStaff] = useState<any>(staff);
+  const [originalStaff, setOriginalStaff] = useState<any>(staff);
+  const activeStaffIdRef = useRef(String(staff.id));
+  const activeUserIdRef = useRef(Number(staff.user_id));
+  activeStaffIdRef.current = String(staff.id);
+  activeUserIdRef.current = Number(staff.user_id);
   const [documents, setDocuments] = useState<StaffDocument[]>([]);
   const [documentsLoading, setDocumentsLoading] = useState(false);
   const [leaveHistory, setLeaveHistory] = useState<any[]>([]);
   const [leaveHistoryLoading, setLeaveHistoryLoading] = useState(false);
+  const [leaveBalances, setLeaveBalances] = useState<any[]>([]);
+  const [leaveBalancesLoading, setLeaveBalancesLoading] = useState(false);
+  const [leaveBalancesError, setLeaveBalancesError] = useState('');
   const [uploadingDocument, setUploadingDocument] = useState(false);
   const [selectedDocumentType, setSelectedDocumentType] = useState('');
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -90,7 +105,21 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
 
   useEffect(() => {
     setEditedStaff(staff);
+    setOriginalStaff(staff);
+    setTargetUserRoleId(null);
+    setIsEditing(false);
+    setActiveTab('overview');
+    setActiveRecordsTab('documents');
+    setError(null);
+    setSuccessMessage(null);
+    setDocuments([]);
+    setLeaveHistory([]);
+    setLeaveBalances([]);
+    setDocumentsLoading(true);
+    setLeaveHistoryLoading(true);
+    setLeaveBalancesLoading(true);
     
+    let cancelled = false;
     const fetchFullStaffData = async () => {
       setLoading(true);
       try {
@@ -98,13 +127,19 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
         // Using user_id here can fetch a different staff row when ids overlap.
         const requestedStaffId = String(staff.id);
         const response = await getStaffById(requestedStaffId);
-        if (requestedStaffId === String(staff.id) && response.success && response.staff) {
+        if (!cancelled && requestedStaffId === activeStaffIdRef.current && response.success && response.staff) {
           setEditedStaff(response.staff);
+          setOriginalStaff(response.staff);
+        } else if (!cancelled && requestedStaffId === activeStaffIdRef.current) {
+          setError(response.message || 'Could not load the complete staff profile. Showing available directory details.');
         }
       } catch (err) {
-        console.error('Error fetching full staff details:', err);
+        if (!cancelled) {
+          console.error('Error fetching full staff details:', err);
+          setError('Could not load the complete staff profile. Showing available directory details.');
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
@@ -114,10 +149,10 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
 
     // Load branches and departments
     loadDropdownData();
-    if (isSuperAdmin) {
-      loadRoles();
+    if (canManageUsers && canReadUsers) {
       loadTargetUserRole();
     }
+    if (canManageUsers && canReadRoles) loadRoles();
     // Load Nigerian states
     const states = statesAndLgas.getStates();
     setNigerianStates(states);
@@ -125,7 +160,10 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
     loadDocuments();
     // Load leave history
     loadLeaveHistory();
-  }, [staff]);
+    // Load the live allocation balances for this staff user's current cycle.
+    loadLeaveBalances();
+    return () => { cancelled = true; };
+  }, [staff, canManageUsers, canReadUsers, canReadRoles]);
 
   // Update LGAs when state changes
   useEffect(() => {
@@ -164,8 +202,9 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
   const loadTargetUserRole = async () => {
     try {
       if (!staff?.user_id) return;
+      const requestedUserId = Number(staff.user_id);
       const res = await getUserByIdForAdmin(Number(staff.user_id));
-      if (res.success && res.user) setTargetUserRoleId(res.user.roleId);
+      if (requestedUserId === activeUserIdRef.current && res.success && res.user) setTargetUserRoleId(res.user.roleId);
     } catch (err) {
       console.error('Error loading target user role:', err);
     }
@@ -217,25 +256,27 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
   };
 
   const loadDocuments = async () => {
+    const requestedStaffId = String(staff.id);
     setDocumentsLoading(true);
     try {
       const response = await getStaffDocuments(staff.id);
-      if (response.success) {
+      if (requestedStaffId === activeStaffIdRef.current && response.success) {
         setDocuments(response.data.documents);
       }
     } catch (err) {
-      console.error('Error loading documents:', err);
+      if (requestedStaffId === activeStaffIdRef.current) console.error('Error loading documents:', err);
     } finally {
-      setDocumentsLoading(false);
+      if (requestedStaffId === activeStaffIdRef.current) setDocumentsLoading(false);
     }
   };
 
   const loadLeaveHistory = async () => {
-    if (!staff.user_id) return;
+    const requestedStaffId = String(staff.id);
+    if (!staff.user_id) { setLeaveHistory([]); setLeaveHistoryLoading(false); return; }
     setLeaveHistoryLoading(true);
     try {
       const response = await getAllLeaveRequests(1, 100, { userId: Number(staff.user_id) });
-      if (response.success && response.leaveRequests) {
+      if (requestedStaffId === activeStaffIdRef.current && response.success && response.leaveRequests) {
         const normalized = response.leaveRequests.map((req: any) => {
           const statusRaw = (req.status || '').toLowerCase();
           const status = statusRaw === 'approved' ? 'Approved'
@@ -265,9 +306,38 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
         setLeaveHistory(normalized);
       }
     } catch (err) {
-      console.error('Error loading leave history:', err);
+      if (requestedStaffId === activeStaffIdRef.current) console.error('Error loading leave history:', err);
     } finally {
-      setLeaveHistoryLoading(false);
+      if (requestedStaffId === activeStaffIdRef.current) setLeaveHistoryLoading(false);
+    }
+  };
+
+  const loadLeaveBalances = async () => {
+    const requestedStaffId = String(staff.id);
+    if (!staff.user_id) {
+      setLeaveBalances([]);
+      setLeaveBalancesError('No linked user account');
+      setLeaveBalancesLoading(false);
+      return;
+    }
+    setLeaveBalancesLoading(true);
+    setLeaveBalancesError('');
+    try {
+      const response = await getUserLeaveBalance(Number(staff.user_id));
+      if (requestedStaffId !== activeStaffIdRef.current) return;
+      if (response.success) setLeaveBalances(response.leaveBalances || []);
+      else {
+        setLeaveBalances([]);
+        setLeaveBalancesError(response.message || 'Leave balances are unavailable');
+      }
+    } catch (err) {
+      if (requestedStaffId === activeStaffIdRef.current) {
+        console.error('Error loading leave allocations:', err);
+        setLeaveBalances([]);
+        setLeaveBalancesError('Leave balances are unavailable');
+      }
+    } finally {
+      if (requestedStaffId === activeStaffIdRef.current) setLeaveBalancesLoading(false);
     }
   };
 
@@ -477,32 +547,40 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
     }
   };
 
+  const parseProfileDate = (dateStr?: string | null) => {
+    if (!dateStr || dateStr === 'N/A') return null;
+    const raw = String(dateStr).trim();
+    // Date-only values represent a calendar date, not midnight UTC. Parse them
+    // locally so the displayed day stays the same across browser time zones.
+    const dateOnly = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const date = dateOnly
+      ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+      : new Date(raw);
+    return Number.isNaN(date.getTime()) ? null : date;
+  };
+
   const formatDate = (dateStr?: string | null) => {
     if (!dateStr || dateStr === 'N/A' || dateStr === '') return 'Not specified';
-    try {
-      return new Date(dateStr).toLocaleDateString('en-KE', {
+    const date = parseProfileDate(dateStr);
+    if (date) {
+      return date.toLocaleDateString('en-GB', {
         year: 'numeric',
         month: 'long',
         day: 'numeric'
       });
-    } catch {
-      return dateStr;
     }
+    return String(dateStr);
   };
 
   const computeYearsEmployed = (dateStr?: string | null) => {
     if (!dateStr || dateStr === 'N/A' || dateStr === '') return 'N/A';
-    try {
-      const start = new Date(dateStr);
-      if (isNaN(start.getTime())) return 'N/A';
-      const now = new Date();
-      let years = now.getFullYear() - start.getFullYear();
-      const monthDiff = now.getMonth() - start.getMonth();
-      if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < start.getDate())) years -= 1;
-      return `${years >= 0 ? years : 0} years`;
-    } catch {
-      return 'N/A';
-    }
+    const start = parseProfileDate(dateStr);
+    if (!start) return 'N/A';
+    const now = new Date();
+    let years = now.getFullYear() - start.getFullYear();
+    const monthDiff = now.getMonth() - start.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < start.getDate())) years -= 1;
+    return `${Math.max(0, years)} years`;
   };
 
   const getDocumentTypeColor = (docType: string) => {
@@ -531,28 +609,28 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
     return { bg: '#f1f5f9', text: '#475569', border: '#cbd5e1' };
   };
 
+  const profileCompletenessFields = [
+    { label: 'First Name', value: editedStaff.firstName || editedStaff.first_name, tab: 'personal' },
+    { label: 'Last Name', value: editedStaff.lastName || editedStaff.last_name, tab: 'personal' },
+    { label: 'Email', value: editedStaff.email || editedStaff.personal_email || editedStaff.work_email, tab: 'personal' },
+    { label: 'Phone Number', value: editedStaff.phoneNumber || editedStaff.phone_number, tab: 'personal' },
+    { label: 'Date of Birth', value: editedStaff.dateOfBirth || editedStaff.date_of_birth, tab: 'personal' },
+    { label: 'Gender', value: editedStaff.gender, tab: 'personal' },
+    { label: 'Designation', value: editedStaff.designation || editedStaff.departmentRole, tab: 'employment' },
+    { label: 'Department', value: editedStaff.department, tab: 'employment' },
+    { label: 'Branch', value: editedStaff.branchId || editedStaff.branch_id, tab: 'employment' },
+    { label: 'Joining Date', value: editedStaff.joiningDate || editedStaff.joining_date || editedStaff.dateEmployed || editedStaff.date_employed, tab: 'employment' },
+    { label: 'Current Address', value: editedStaff.currentAddress || editedStaff.current_address || editedStaff.address, tab: 'personal' },
+    { label: 'Emergency Contact', value: editedStaff.emergencyContactName || editedStaff.emergency_contact_name, tab: 'personal' },
+    { label: 'Emergency Phone', value: editedStaff.emergencyContactPhone || editedStaff.emergency_contact_phone, tab: 'personal' },
+    { label: 'Bank Name', value: editedStaff.bankName || editedStaff.bank_name, tab: 'employment' },
+    { label: 'Account Number', value: editedStaff.bankAccountNumber || editedStaff.bank_account_number, tab: 'employment' },
+  ];
+  const missingProfileFields = profileCompletenessFields.filter(field => !String(field.value ?? '').trim());
+
   const calculateFormCompletion = () => {
-    const requiredFields = [
-      editedStaff.firstName,
-      editedStaff.lastName,
-      editedStaff.email,
-      editedStaff.phoneNumber,
-      editedStaff.dateOfBirth,
-      editedStaff.gender,
-      editedStaff.designation || editedStaff.departmentRole,
-      editedStaff.department,
-      editedStaff.branchId,
-      editedStaff.joiningDate || editedStaff.dateEmployed,
-      editedStaff.currentAddress,
-      editedStaff.emergencyContactName,
-      editedStaff.emergencyContactPhone,
-      editedStaff.bankName,
-      editedStaff.bankAccountNumber,
-    ];
-    
-    const filledFields = requiredFields.filter(field => field && field.toString().trim() !== '').length;
-    const percentage = Math.round((filledFields / requiredFields.length) * 100);
-    
+    const filledFields = profileCompletenessFields.length - missingProfileFields.length;
+    const percentage = Math.round((filledFields / profileCompletenessFields.length) * 100);
     setFormCompletionPercentage(percentage);
     setIsFormComplete(percentage === 100);
   };
@@ -645,24 +723,100 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
     );
   };
 
-  const staffFullName = `${editedStaff.firstName || ''} ${editedStaff.middleName || ''} ${editedStaff.lastName || ''}`.replace(/\s+/g, ' ').trim();
+  const staffFullName = [
+    editedStaff.firstName || editedStaff.first_name,
+    editedStaff.middleName || editedStaff.middle_name,
+    editedStaff.lastName || editedStaff.last_name,
+  ].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim() || editedStaff.full_name || '';
   const statusTone = editedStaff.status?.toLowerCase() === 'active' ? 'success' : editedStaff.status?.toLowerCase() === 'terminated' || editedStaff.status?.toLowerCase() === 'inactive' ? 'danger' : 'warning';
+  const staffInitials = staffFullName.split(/\s+/).filter(Boolean).slice(0, 2).map((part: string) => part[0].toUpperCase()).join('') || 'ST';
+  const localToday = new Date();
+  const currentDateKey = `${localToday.getFullYear()}-${String(localToday.getMonth() + 1).padStart(2, '0')}-${String(localToday.getDate()).padStart(2, '0')}`;
+  const currentCycleLeaveBalances = leaveBalances.filter((balance) => {
+    const start = String(balance.cycle_start_date || '').slice(0, 10);
+    const end = String(balance.cycle_end_date || '').slice(0, 10);
+    return (!start || start <= currentDateKey) && (!end || end >= currentDateKey);
+  });
+  const leaveTotals = currentCycleLeaveBalances.reduce((totals, balance) => {
+    totals.used += Number(balance.used_days) || 0;
+    totals.max += (Number(balance.allocated_days) || 0) + (Number(balance.carried_over_days) || 0);
+    return totals;
+  }, { used: 0, max: 0 });
+  const profileStaffOptions = staffOptions.some(item => String(item.id) === String(staff.id))
+    ? staffOptions
+    : [staff, ...staffOptions];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" style={{ maxWidth: '1180px', margin: '0 auto', fontFamily: "Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", color: T.text }}>
+      <style>{`
+        @keyframes profile-spin { to { transform:rotate(360deg); } }
+        .profile-overview-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:stretch; margin-bottom:22px; }
+        .profile-overview-grid.single { grid-template-columns:minmax(0,1fr); }
+        .profile-missing-chip { border:1px solid #fde68a; background:#fffbeb; color:#b45309; border-radius:6px; padding:3px 9px; font:600 11px Inter,system-ui,sans-serif; cursor:pointer; }
+        .profile-missing-chip:hover { border-color:#1e40af; background:#eff6ff; color:#1e40af; }
+        .profile-button { transition:background-color .14s ease,border-color .14s ease,color .14s ease,box-shadow .14s ease; }
+        .profile-button:hover:not(:disabled) { filter:brightness(.97); }
+        .profile-admin-row:last-child { border-bottom:0 !important; padding-bottom:0 !important; }
+        .profile-topbar button:focus-visible, .profile-topbar select:focus-visible, .profile-tab:focus-visible, .profile-missing-chip:focus-visible { outline:3px solid #bfdbfe; outline-offset:2px; }
+        .profile-tab { border-bottom:2px solid transparent !important; }
+        .profile-tab[aria-current="page"] { border-bottom-color:#1e40af !important; color:#1e40af !important; }
+        .profile-page-panel { border-radius:12px !important; box-shadow:0 1px 2px rgba(15,23,42,.025) !important; }
+        .profile-page-panel h4 { letter-spacing:-.01em; }
+        .profile-page-panel .grid > .p-4 { min-width:0; transition:border-color .15s ease,background-color .15s ease; }
+        .profile-page-panel .grid > .p-4:hover { border-color:#cbd5e1 !important; background:#fff !important; }
+        .profile-page-panel input:focus, .profile-page-panel select:focus, .profile-page-panel textarea:focus { border-color:#1e40af !important; box-shadow:0 0 0 3px rgba(30,64,175,.1); outline:none; }
+        .profile-page-panel table { width:100%; border-collapse:collapse; }
+        .profile-page-panel th { background:#f8fafc; color:#64748b; font-size:.7rem; font-weight:650; letter-spacing:.04em; text-transform:uppercase; }
+        .profile-page-panel td, .profile-page-panel th { padding:10px 12px; border-bottom:1px solid #e2e8f0; }
+        .profile-page-panel tbody tr:last-child td { border-bottom:0; }
+        .profile-page-panel h4.text-lg { display:flex; align-items:center; gap:9px; margin:0 0 14px !important; padding:0 0 10px; border-bottom:1px solid #e2e8f0; color:#0f172a; font-size:.925rem !important; font-weight:700 !important; letter-spacing:-.01em; }
+        .profile-page-panel h4.text-lg svg { width:17px; height:17px; color:#1e40af; }
+        .profile-page-panel .space-y-6 { --tw-space-y-reverse:0; margin-top:0; }
+        .profile-page-panel .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top:22px; }
+        .profile-tab:hover:not([aria-selected="true"]) { color:#0f172a !important; background:#f8fafc !important; }
+        .profile-tab[aria-selected="true"] { background:#eff6ff !important; }
+        @media (max-width:760px) { .profile-overview-grid { grid-template-columns:minmax(0,1fr); } }
+        @media (max-width:640px) {
+          .profile-page-panel { padding:16px !important; }
+          .profile-hero-card { padding:16px 16px 0 !important; }
+          .profile-topbar { align-items:flex-start !important; }
+          .profile-topbar-left { width:100%; }
+          .profile-topbar > div:last-child { margin-left:auto; }
+          .profile-record-picker { flex:1 1 100%; }
+          .profile-record-picker select { min-width:0; width:1px; flex:1; }
+          .profile-hero-identity > div:last-child { min-width:0 !important; }
+          .profile-hero-identity { min-width:0 !important; align-items:flex-start !important; }
+          .profile-meta-strip { gap:8px 14px !important; }
+        }
+      `}</style>
       {/* Top bar */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
+      <div className="profile-topbar flex items-center justify-between flex-wrap gap-3" style={{ marginBottom: '0.25rem', minHeight: 38 }}>
+        <div className="profile-topbar-left flex items-center gap-3 flex-wrap">
           <button
-            onClick={onBack}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', border: `1px solid ${T.border}`, background: T.surface, color: T.textSub, borderRadius: '0.6rem', padding: '0.5rem 0.9rem', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}
+            type="button"
+            className="profile-button"
+            onClick={() => { if (isEditing && !window.confirm('Discard unsaved profile changes and return to the staff directory?')) return; onBack(); }}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', height: 34, border: `1px solid ${T.border}`, background: T.surface, color: T.textSub, borderRadius: 6, padding: '0 13px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer' }}
           >
             <ArrowLeft className="w-4 h-4" />
             Back
           </button>
-          <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: T.text, margin: 0 }}>Staff Profile</h2>
+          <h2 style={{ fontSize: '1.125rem', fontWeight: 700, letterSpacing: '-0.015em', color: T.text, margin: 0 }}>Staff Profile</h2>
+          {profileStaffOptions.length > 0 && <label className="profile-record-picker" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0, height: 34, padding: '0 10px', background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, fontSize: '.78rem', color: T.textMuted }}>
+            <span>Record:</span>
+            <select aria-label="Select staff record" value={String(staff.id)} onChange={event => { if (isEditing && !window.confirm('Discard unsaved profile changes and switch staff?')) { event.currentTarget.value = String(staff.id); return; } const selected = profileStaffOptions.find(item => String(item.id) === event.target.value); if (selected) onSelectStaff?.(selected); }} style={{ border: 0, outline: 0, background: 'transparent', color: T.text, font: 'inherit', fontWeight: 600, maxWidth: 260 }}>
+              {profileStaffOptions.map(item => {
+                const itemName = [item.firstName || item.first_name, item.middleName || item.middle_name, item.lastName || item.last_name].filter(Boolean).join(' ') || (item as any).full_name || `Staff ${item.employeeId || item.id}`;
+                return <option key={item.id} value={String(item.id)}>{itemName} ({item.employeeId || item.employee_id || item.id})</option>;
+              })}
+            </select>
+          </label>}
         </div>
-        <button
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {isEditing && <button type="button" className="profile-button" onClick={() => { setEditedStaff(originalStaff); setIsEditing(false); }} disabled={loading} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 34, padding: '0 13px', border: `1px solid ${T.border}`, borderRadius: 6, background: T.surface, color: T.textSub, fontSize: '.8125rem', fontWeight: 600, cursor: 'pointer' }}><X size={14} />Cancel</button>}
+        {canEditStaff && <button
+          type="button"
+          className="profile-button"
           onClick={() => isEditing ? handleSave() : setIsEditing(true)}
           disabled={loading}
           style={{
@@ -672,8 +826,9 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
             fontWeight: 700,
             fontSize: '0.82rem',
             border: 'none',
-            borderRadius: '0.6rem',
-            padding: '0.55rem 1.1rem',
+            borderRadius: 6,
+            padding: '0 13px',
+            height: 34,
             cursor: loading ? 'default' : 'pointer',
             opacity: loading ? 0.7 : 1,
           }}
@@ -683,25 +838,31 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
           ) : (
             <><Edit2 className="w-4 h-4" /> Edit Profile</>
           )}
-        </button>
+        </button>}
+        </div>
       </div>
+
+      {loading && <div role="status" aria-live="polite" style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 14px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, color: '#1e40af', fontSize: '.8125rem', fontWeight: 500 }}>
+        <span aria-hidden="true" style={{ width: 15, height: 15, border: '2px solid #bfdbfe', borderTopColor: '#1e40af', borderRadius: '50%', animation: 'profile-spin .7s linear infinite' }} />Loading staff profile details…
+      </div>}
 
       {/* Success Message */}
       {successMessage && (
-        <div style={{ background: T.successPale, border: `1px solid ${T.successBorder}`, borderRadius: '0.6rem', padding: '0.75rem 1rem' }}>
+        <div role="status" aria-live="polite" style={{ background: T.successPale, border: `1px solid ${T.successBorder}`, borderRadius: '0.6rem', padding: '0.75rem 1rem' }}>
           <p style={{ fontSize: '0.85rem', color: T.success, margin: 0, fontWeight: 600 }}>{successMessage}</p>
         </div>
       )}
 
       {/* Error Message */}
       {error && (
-        <div style={{ background: T.dangerPale, border: `1px solid ${T.dangerBorder}`, borderRadius: '0.6rem', padding: '0.75rem 1rem' }}>
+        <div role="alert" aria-live="assertive" style={{ background: T.dangerPale, border: `1px solid ${T.dangerBorder}`, borderRadius: '0.6rem', padding: '0.75rem 1rem' }}>
           <p style={{ fontSize: '0.85rem', color: T.danger, margin: 0, fontWeight: 600 }}>{error}</p>
         </div>
       )}
 
       {/* Staff Info Header */}
-      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: '0.9rem', padding: '1.5rem', display: 'flex', gap: '1.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+      <div className="profile-hero-card" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, padding: '20px 22px 0', display: 'flex', flexDirection: 'column', gap: 0, boxShadow: 'none', marginBottom: 16 }}>
+        <div className="profile-hero-identity" style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap', paddingBottom: 20 }}>
         {/* Profile Photo */}
         <div style={{ position: 'relative', flexShrink: 0 }}>
           {editedStaff.profile_picture ? (
@@ -710,20 +871,20 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
                 ? editedStaff.profile_picture
                 : `${API_ENDPOINT}${editedStaff.profile_picture}`
               }
-              alt={`${editedStaff.firstName}'s profile`}
+              alt={`${staffFullName || 'Staff'} profile`}
               style={{
-                width: '6rem',
-                height: '6rem',
-                borderRadius: '0.85rem',
+                width: 64,
+                height: 64,
+                borderRadius: 8,
                 objectFit: 'cover',
                 border: `3px solid ${T.surface}`,
                 boxShadow: `0 0 0 1px ${T.border}`,
               }}
             />
           ) : (
-            <div style={{ borderRadius: '0.85rem', overflow: 'hidden', boxShadow: `0 0 0 1px ${T.border}` }}>
-              <Avatar name={staffFullName || 'Staff'} size={96} />
-            </div>
+          <div aria-hidden="true" style={{ width: 64, height: 64, borderRadius: 8, border: '1px solid #bfdbfe', display: 'grid', placeItems: 'center', background: '#eff6ff', color: '#1e40af', fontSize: 20, fontWeight: 700, letterSpacing: '-.02em' }}>
+            {staffInitials}
+          </div>
           )}
           {isEditing && (
             <button
@@ -737,177 +898,148 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
         </div>
 
         {/* Staff Info */}
-        <div style={{ flex: 1, minWidth: '16rem' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <div className="flex items-center gap-3 flex-wrap">
-            <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: T.text, margin: 0 }}>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 750, color: T.text, margin: 0 }}>
               {staffFullName || 'Unnamed Staff'}
             </h3>
             <StatusBadge label={editedStaff.status || 'Unknown'} tone={statusTone as any} />
           </div>
-          <p style={{ color: T.textSub, marginTop: '0.3rem', fontSize: '0.9rem', fontWeight: 500 }}>
-            {editedStaff.departmentRole || editedStaff.designation} • {editedStaff.department}
+          <p style={{ color: T.textSub, marginTop: 3, marginBottom: 8, fontSize: '0.85rem', fontWeight: 500 }}>
+            {editedStaff.departmentRole || editedStaff.designation || 'No designation'} · {editedStaff.department || 'No department'} · {editedStaff.branch || editedStaff.branchName || editedStaff.branch_name || 'No branch'}
           </p>
-          <div className="flex items-center gap-4 flex-wrap" style={{ marginTop: '0.75rem' }}>
-            {editedStaff.employeeId && (
-              <span style={{ fontSize: '0.8rem', color: T.textSub, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <BadgeCheck className="w-3.5 h-3.5" style={{ color: T.textMuted }} />
-                {editedStaff.employeeId}
-              </span>
-            )}
-            {editedStaff.phoneNumber && (
-              <span style={{ fontSize: '0.8rem', color: T.textSub, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <Phone className="w-3.5 h-3.5" style={{ color: T.textMuted }} />
-                {editedStaff.phoneNumber}
-              </span>
-            )}
-            {editedStaff.email && (
-              <span style={{ fontSize: '0.8rem', color: T.textSub, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <Mail className="w-3.5 h-3.5" style={{ color: T.textMuted }} />
-                {editedStaff.email}
-              </span>
-            )}
+          <div className="profile-meta-strip flex items-center gap-4 flex-wrap" style={{ marginTop: 0, fontSize: '.78rem' }}>
+            <span style={{ fontSize: '0.78rem', color: T.textMuted, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <BadgeCheck className="w-3.5 h-3.5" style={{ color: T.textMuted }} /> Employee ID: <strong style={{ color: T.text }}>{editedStaff.employeeId || editedStaff.employee_id || 'Not specified'}</strong>
+            </span>
+            <span style={{ fontSize: '0.78rem', color: T.textMuted, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Phone className="w-3.5 h-3.5" style={{ color: T.textMuted }} /> Phone: <strong style={{ color: T.text }}>{editedStaff.phoneNumber || editedStaff.phone_number || 'Not specified'}</strong>
+            </span>
+            <span style={{ fontSize: '0.78rem', color: T.textMuted, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Mail className="w-3.5 h-3.5" style={{ color: T.textMuted }} /> Email: <strong style={{ color: T.text }}>{editedStaff.email || editedStaff.personal_email || editedStaff.work_email || 'Not specified'}</strong>
+            </span>
+            <span style={{ fontSize: '0.78rem', color: T.textMuted, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Calendar className="w-3.5 h-3.5" style={{ color: T.textMuted }} /> Years employed: <strong style={{ color: T.text }}>{computeYearsEmployed(editedStaff.joiningDate || editedStaff.dateEmployed || editedStaff.joining_date || editedStaff.date_employed)}</strong>
+            </span>
           </div>
         </div>
-      </div>
-
+        </div>
       {/* Tabs */}
-      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: '0.75rem', padding: '0.4rem' }}>
-        <div className="flex flex-wrap gap-1 overflow-x-auto">
+      <nav aria-label="Profile sections" role="tablist" style={{ borderTop: `1px solid ${T.border}`, marginTop: 0, overflowX: 'auto' }}>
+        <div className="flex flex-nowrap gap-1 overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
           {[
-            { id: 'overview', label: 'Overview', icon: User },
-            { id: 'personal', label: 'Personal', icon: User },
-            { id: 'employment', label: 'Employment', icon: Briefcase },
-            { id: 'contact', label: 'Contact', icon: Mail },
-            { id: 'education', label: 'Education', icon: GraduationCap },
-            { id: 'emergency', label: 'Emergency', icon: AlertCircle },
-            { id: 'banking', label: 'Banking', icon: CreditCard },
-            { id: 'medical', label: 'Medical', icon: Stethoscope },
-            { id: 'resignation', label: 'Resignation', icon: FileCheck },
-            { id: 'documents', label: 'Documents', icon: FileText },
-            { id: 'guarantors', label: 'Guarantors', icon: UserCheck },
-            { id: 'leaveHistory', label: 'Leave History', icon: CalendarClock }
+            { id: 'overview', label: 'Overview' },
+            { id: 'personal', label: 'Personal & Contact' },
+            { id: 'employment', label: 'Employment & Banking' },
+            { id: 'qualifications', label: 'Education & Medical' },
+            { id: 'records', label: 'Docs, Guarantors & Leave' }
           ].map(tab => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              type="button"
+              className="profile-tab"
+              role="tab"
+              id={`staff-profile-tab-${tab.id}`}
+              aria-selected={activeTab === tab.id}
+              aria-current={activeTab === tab.id ? 'page' : undefined}
+              aria-controls="staff-profile-tabpanel"
+              onClick={() => setActiveTab(tab.id as typeof activeTab)}
               style={{
                 display: 'flex', alignItems: 'center', gap: '0.4rem',
-                backgroundColor: activeTab === tab.id ? T.primaryPale : 'transparent',
+                backgroundColor: 'transparent',
                 color: activeTab === tab.id ? T.primary : T.textSub,
                 border: 'none',
-                borderRadius: '0.5rem',
-                padding: '0.55rem 0.9rem',
-                fontSize: '0.8rem',
+                borderBottom: `2px solid ${activeTab === tab.id ? T.primary : 'transparent'}`,
+                borderRadius: 0,
+                padding: '12px 14px',
+                fontSize: '0.8125rem',
                 fontWeight: 600,
                 whiteSpace: 'nowrap',
                 cursor: 'pointer',
               }}
             >
-              <tab.icon className="w-3.5 h-3.5" />
               {tab.label}
             </button>
           ))}
         </div>
+      </nav>
       </div>
 
       {/* Tab Content */}
-      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: '0.9rem', padding: '1.5rem' }}>
+      <div className="profile-page-panel" id="staff-profile-tabpanel" role="tabpanel" aria-labelledby={`staff-profile-tab-${activeTab}`} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, padding: 22, boxShadow: 'none', minHeight: 280 }}>
         {/* Overview Tab */}
         {activeTab === 'overview' && (
-          <div className="space-y-6">
+          <div style={{ display: 'grid', gap: 22 }}>
             {/* Form Completion Status */}
-            <div className="p-6 rounded-lg border" style={{ backgroundColor: isFormComplete ? T.successPale : T.warningPale, borderColor: isFormComplete ? T.successBorder : T.warningBorder }}>
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  {isFormComplete ? (
-                    <CheckCircle className="w-6 h-6" style={{ color: T.success }} />
-                  ) : (
-                    <AlertCircle className="w-6 h-6" style={{ color: T.warning }} />
-                  )}
-                  <div>
-                    <h4 className="font-semibold" style={{ color: isFormComplete ? T.success : T.warning }}>
-                      {isFormComplete ? 'Profile Complete' : 'Profile Incomplete'}
-                    </h4>
-                    <p className="text-sm" style={{ color: isFormComplete ? T.success : T.warning }}>
-                      {isFormComplete
-                        ? 'All required personal details have been filled'
-                        : 'Please complete the required personal details'}
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-2xl font-bold" style={{ color: isFormComplete ? T.success : T.warning }}>
-                    {formCompletionPercentage}%
-                  </span>
-                </div>
+            <div className={`profile-overview-grid ${canManageUsers ? '' : 'single'}`}>
+            <section style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: '16px 18px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
+                <h4 style={{ margin: 0, fontSize: '.875rem', fontWeight: 700, color: T.text }}>Profile Completeness</h4>
+                <span style={{ fontSize: '1.25rem', lineHeight: 1, fontWeight: 700, color: isFormComplete ? T.success : T.warning }}>{formCompletionPercentage}%</span>
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-2.5">
-                <div 
-                  className="h-2.5 rounded-full transition-all duration-500"
-                  style={{ 
-                    width: `${formCompletionPercentage}%`,
-                    backgroundColor: isFormComplete ? T.success : T.warning
-                  }}
-                ></div>
+              <div role="progressbar" aria-label="Profile completeness" aria-valuemin={0} aria-valuemax={100} aria-valuenow={formCompletionPercentage} style={{ height: 7, width: '100%', background: '#e2e8f0', borderRadius: 999, overflow: 'hidden' }}>
+                <div style={{ height: '100%', width: `${formCompletionPercentage}%`, background: isFormComplete ? '#10b981' : '#f59e0b', borderRadius: 999, transition: 'width .25s ease' }} />
               </div>
-            </div>
+              <p style={{ margin: '8px 0 0', fontSize: '.78rem', color: T.textMuted }}>
+                {isFormComplete ? 'All required personal details have been filled.' : `${missingProfileFields.length} required field${missingProfileFields.length === 1 ? '' : 's'} missing${canEditStaff ? '. Select one below to jump to it.' : '.'}`}
+              </p>
+              {!isFormComplete && canEditStaff && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
+                {missingProfileFields.map(field => <button key={field.label} type="button" className="profile-missing-chip" onClick={() => { setActiveTab(field.tab as typeof activeTab); setIsEditing(true); }}>{`+ ${field.label}`}</button>)}
+              </div>}
+            </section>
 
-            {isSuperAdmin && (
-              <div className="p-6 rounded-lg border" style={{ backgroundColor: T.surfaceAlt, borderColor: T.border }}>
-                <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
-                  <div className="flex items-center gap-2">
-                    <Shield className="w-5 h-5" style={{ color: T.primary }} />
-                    <h4 style={{ fontSize: '1rem', fontWeight: 700, color: T.text, margin: 0 }}>Admin Actions</h4>
-                  </div>
-                  <p style={{ fontSize: '0.82rem', color: T.textMuted, margin: 0 }}>Manage access for this staff user.</p>
+            {canManageUsers && (
+              <div style={{ padding: '16px 18px', background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
+                  <h4 style={{ fontSize: '.875rem', fontWeight: 700, color: T.text, margin: 0 }}>Admin Actions</h4>
+                  <span style={{ fontSize: '.78rem', color: T.textMuted }}>Account &amp; access</span>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="p-4 rounded-lg border" style={{ background: T.surface, borderColor: T.border }}>
-                    <p style={{ fontWeight: 700, marginBottom: '0.2rem', color: T.text, fontSize: '0.88rem' }}>Reset Password</p>
-                    <p style={{ fontSize: '0.8rem', color: T.textMuted, marginBottom: '0.75rem' }}>Generates a temporary password and emails it to the user.</p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 8 }}>
+                  <div className="profile-admin-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', paddingBottom: 10, borderBottom: `1px solid ${T.border}` }}>
+                    <div><p style={{ fontWeight: 600, margin: 0, color: T.text, fontSize: '.8125rem' }}>Credentials</p><p style={{ fontSize: '.75rem', color: T.textMuted, margin: '2px 0 0' }}>Issue a temporary login password</p></div>
                     <button
                       type="button"
                       onClick={handleAdminResetPassword}
                       disabled={adminActionLoading}
-                      style={{ backgroundColor: T.success, color: 'white', border: 'none', fontWeight: 700, fontSize: '0.82rem', borderRadius: '0.5rem', padding: '0.55rem 1rem', cursor: adminActionLoading ? 'default' : 'pointer', opacity: adminActionLoading ? 0.7 : 1 }}
+                      style={{ height: 30, backgroundColor: T.surface, color: T.textSub, border: `1px solid ${T.border}`, fontWeight: 600, fontSize: '.75rem', borderRadius: 6, padding: '0 10px', cursor: adminActionLoading ? 'default' : 'pointer', opacity: adminActionLoading ? 0.7 : 1 }}
                     >
                       {adminActionLoading ? 'Sending…' : 'Send Temporary Password'}
                     </button>
                   </div>
 
-                  <div className="p-4 rounded-lg border" style={{ background: T.surface, borderColor: T.border }}>
-                    <p style={{ fontWeight: 700, marginBottom: '0.2rem', color: T.text, fontSize: '0.88rem' }}>Change Role</p>
-                    <p style={{ fontSize: '0.8rem', color: T.textMuted, marginBottom: '0.75rem' }}>Updates the user’s role and permissions.</p>
-                    <div className="flex items-center gap-3 flex-wrap">
-                      <div className="relative" style={{ minWidth: '14rem', flex: 1 }}>
+                  {canAssignUserRole && <div className="profile-admin-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                    <div><p style={{ fontWeight: 600, margin: 0, color: T.text, fontSize: '.8125rem' }}>System Role</p><p style={{ fontSize: '.75rem', color: T.textMuted, margin: '2px 0 0' }}>Assign permission tier</p></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <div className="relative" style={{ minWidth: '9rem', flex: 1 }}>
                         <select
                           className="input w-full pr-10"
                           value={targetUserRoleId ?? ''}
                           onChange={(e) => setTargetUserRoleId(Number(e.target.value))}
-                          style={{ backgroundColor: T.surface, border: `1px solid ${T.border}`, borderRadius: '0.5rem', appearance: 'none' }}
-                          disabled={adminActionLoading}
+                          style={{ height: 32, padding: '0 8px', backgroundColor: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, appearance: 'none', fontSize: '.75rem' }}
+                          disabled={adminActionLoading || !roles.length}
                         >
                           <option value="">Select role</option>
                           {roles.map((r) => (
                             <option key={r.id} value={r.id}>{r.name}</option>
                           ))}
                         </select>
-                        <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: T.textMuted }} />
+                        <ChevronDown className="w-4 h-4 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: T.textMuted }} />
                       </div>
                       <button
                         type="button"
                         onClick={handleAdminUpdateRole}
-                        disabled={adminActionLoading}
-                        style={{ backgroundColor: T.primary, color: 'white', border: 'none', fontWeight: 700, fontSize: '0.82rem', borderRadius: '0.5rem', padding: '0.55rem 1rem', cursor: adminActionLoading ? 'default' : 'pointer', opacity: adminActionLoading ? 0.7 : 1 }}
+                        disabled={adminActionLoading || !targetUserRoleId || !roles.length}
+                        style={{ height: 30, backgroundColor: T.primary, color: 'white', border: `1px solid ${T.primary}`, fontWeight: 600, fontSize: '.75rem', borderRadius: 6, padding: '0 10px', cursor: adminActionLoading ? 'default' : 'pointer', opacity: adminActionLoading ? 0.7 : 1, whiteSpace: 'nowrap' }}
                       >
                         {adminActionLoading ? 'Updating…' : 'Update Role'}
                       </button>
                     </div>
-                  </div>
+                  </div>}
                 </div>
               </div>
             )}
+            </div>
 
             {showResetPasswordModal && (
               <div
@@ -977,28 +1109,77 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
               </div>
             )}
 
+            <section style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: '18px 20px', marginBottom: 22 }}>
+              <div className="flex items-center justify-between flex-wrap gap-3" style={{ marginBottom: '.8rem' }}>
+                <div>
+                  <h4 style={{ margin: 0, fontSize: '.95rem', fontWeight: 750, color: T.text }}>Leave Allocation</h4>
+                  <p style={{ margin: '.2rem 0 0', color: T.textMuted, fontSize: '.76rem' }}>Current cycle balances by leave type</p>
+                </div>
+                {!leaveBalancesLoading && currentCycleLeaveBalances.length > 0 && (
+                  <div style={{ textAlign: 'right', fontSize: '.77rem', color: T.textSub }}>
+                    Total Used: <strong style={{ color: T.text }}>{leaveTotals.used}</strong> / {leaveTotals.max} days · <strong style={{ color: T.primary }}>{Math.max(0, leaveTotals.max - leaveTotals.used)}d left</strong>
+                  </div>
+                )}
+              </div>
+              {leaveBalancesLoading ? (
+                <div style={{ padding: '1.5rem', textAlign: 'center', color: T.textMuted, fontSize: '.8rem' }}>Loading live leave balances…</div>
+              ) : currentCycleLeaveBalances.length === 0 ? (
+                <div style={{ padding: '1rem', borderRadius: '.5rem', background: T.surfaceAlt, color: T.textMuted, fontSize: '.8rem' }}>
+                  {leaveBalancesError ? 'Leave allocations are unavailable for this staff account.' : 'No leave allocations in the current cycle.'}
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,320px),1fr))', gap: '.8rem 1.25rem' }}>
+                  {currentCycleLeaveBalances.map((balance, index) => {
+                    const used = Number(balance.used_days) || 0;
+                    const maximum = (Number(balance.allocated_days) || 0) + (Number(balance.carried_over_days) || 0);
+                    const remaining = Math.max(0, maximum - used);
+                    const percentage = maximum > 0 ? Math.min((used / maximum) * 100, 100) : 0;
+                    const tone = percentage <= 40
+                      ? { bar: '#10b981', bg: '#ecfdf5', fg: '#047857', border: '#a7f3d0' }
+                      : percentage <= 70
+                      ? { bar: '#f59e0b', bg: '#fffbeb', fg: '#b45309', border: '#fde68a' }
+                      : { bar: '#ef4444', bg: '#fef2f2', fg: '#b91c1c', border: '#fecaca' };
+                    return (
+                      <div key={balance.id || `${balance.leave_type_id}-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '.42rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem', fontSize: '.78rem' }}>
+                          <span style={{ color: T.text, fontWeight: 650 }}>{balance.leave_type_name || balance.leaveTypeName || 'Leave'}</span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', whiteSpace: 'nowrap' }}>
+                            <strong style={{ color: T.text, fontVariantNumeric: 'tabular-nums' }}>{used}/{maximum}d</strong>
+                            <span style={{ padding: '.08rem .4rem', borderRadius: 99, background: tone.bg, color: tone.fg, border: `1px solid ${tone.border}`, fontSize: '.68rem', fontWeight: 650 }}>{remaining} left</span>
+                          </span>
+                        </div>
+                        <div role="progressbar" aria-label={`${balance.leave_type_name || balance.leaveTypeName || 'Leave'} used`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentage)} style={{ height: 7, width: '100%', overflow: 'hidden', borderRadius: 99, background: '#f1f5f9' }}>
+                          <div style={{ height: '100%', width: `${percentage}%`, borderRadius: 99, background: tone.bar, transition: 'width .2s ease' }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
             <div>
-              <h4 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <User className="w-5 h-5 text-primary" />
-                Quick Information
-              </h4>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 12, paddingBottom: 8, borderBottom: `1px solid ${T.border}` }}>
+                <h4 style={{ margin: 0, fontSize: '.925rem', fontWeight: 700, color: T.text }}>Key Information</h4>
+                <span style={{ fontSize: '.78rem', color: T.textMuted }}>Core employment, contact, and payroll summary</span>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {renderField(<User className="w-4 h-4 text-muted" />, 'Full Name', `${editedStaff.firstName} ${editedStaff.middleName} ${editedStaff.lastName}`)}
+                {renderField(<User className="w-4 h-4 text-muted" />, 'Full Name', staffFullName || 'Not specified')}
                 {renderField(<Briefcase className="w-4 h-4 text-muted" />, 'Designation', editedStaff.departmentRole || editedStaff.designation)}
                 {renderField(<Building2 className="w-4 h-4 text-muted" />, 'Department', editedStaff.department)}
-                {renderField(<Calendar className="w-4 h-4 text-muted" />, 'Date Employed', formatDate(editedStaff.joiningDate || editedStaff.dateEmployed))}
-                {renderField(<Clock className="w-4 h-4 text-muted" />, 'Years Employed', computeYearsEmployed(editedStaff.joiningDate || editedStaff.dateEmployed))}
+                {renderField(<Calendar className="w-4 h-4 text-muted" />, 'Date Employed', formatDate(editedStaff.joiningDate || editedStaff.dateEmployed || editedStaff.joining_date || editedStaff.date_employed))}
+                {renderField(<Clock className="w-4 h-4 text-muted" />, 'Years Employed', computeYearsEmployed(editedStaff.joiningDate || editedStaff.dateEmployed || editedStaff.joining_date || editedStaff.date_employed))}
                 {renderField(<Shield className="w-4 h-4 text-muted" />, 'Status', editedStaff.status)}
                 {renderField(<FileText className="w-4 h-4 text-muted" />, 'Employee ID', editedStaff.employeeId || editedStaff.employee_id || 'Not specified')}
                 {renderField(<Users className="w-4 h-4 text-muted" />, 'Employment Type', editedStaff.employmentType || editedStaff.employment_type || 'Not specified')}
-                {renderField(<MapPin className="w-4 h-4 text-muted" />, 'Branch', editedStaff.branch || editedStaff.branch_name || 'Not specified')}
+                {renderField(<MapPin className="w-4 h-4 text-muted" />, 'Branch', editedStaff.branch || editedStaff.branchName || editedStaff.branch_name || 'Not specified')}
               </div>
             </div>
           </div>
         )}
 
         {/* Personal Tab */}
-        {activeTab === 'personal' && (
+        {(activeTab === 'personal') && (
           <div className="space-y-6">
             <div>
               <h4 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -1062,7 +1243,7 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
         )}
 
         {/* Employment Tab */}
-        {activeTab === 'employment' && (
+        {(activeTab === 'employment') && (
           <div className="space-y-6">
             <div>
               <h4 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -1140,7 +1321,7 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
         )}
 
         {/* Contact Tab */}
-        {activeTab === 'contact' && (
+        {activeTab === 'personal' && (
           <div className="space-y-6">
             <div>
               <h4 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -1161,7 +1342,7 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
         )}
 
         {/* Education Tab */}
-        {activeTab === 'education' && (
+        {activeTab === 'qualifications' && (
           <div className="space-y-6">
             <div>
               <h4 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -1182,7 +1363,7 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
         )}
 
         {/* Emergency Contact Tab */}
-        {activeTab === 'emergency' && (
+        {activeTab === 'personal' && (
           <div className="space-y-6">
             <div>
               <h4 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -1199,7 +1380,7 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
         )}
 
         {/* Banking Tab */}
-        {activeTab === 'banking' && (
+        {activeTab === 'employment' && (
           <div className="space-y-6">
             <div>
               <h4 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -1219,7 +1400,7 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
         )}
 
         {/* Medical Tab */}
-        {activeTab === 'medical' && (
+        {activeTab === 'qualifications' && (
           <div className="space-y-6">
             <div>
               <h4 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -1238,7 +1419,7 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
         )}
 
         {/* Resignation Tab */}
-        {activeTab === 'resignation' && (
+        {activeTab === 'employment' && (
           <div className="space-y-6">
             <div>
               <h4 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -1261,236 +1442,123 @@ export function StaffProfileView({ staff, onBack, onUpdate }: StaffProfileViewPr
           </div>
         )}
 
-        {/* Guarantors Tab */}
-        {activeTab === 'guarantors' && (
-          <GuarantorForm 
-            staffId={staff.id} 
-            onSuccess={() => {
-              // Optionally refresh staff data if needed
-              console.log('Guarantors updated');
-            }} 
-          />
-        )}
-
-        {/* Leave History Tab */}
-        {activeTab === 'leaveHistory' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-lg font-semibold flex items-center gap-2" style={{ color: T.text }}>
-                <CalendarClock className="w-5 h-5" style={{ color: T.primary }} />
-                Leave History
-              </h4>
-              <p style={{ fontSize: '0.82rem', color: T.textMuted, margin: 0 }}>
-                {leaveHistory.length} request{leaveHistory.length !== 1 ? 's' : ''} total
-              </p>
+        {/* Staff records: focused sub-tabs keep documents, guarantors, and leave easy to scan. */}
+        {activeTab === 'records' && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
+              <div>
+                <h3 style={{ margin: 0, color: T.text, fontSize: '1rem', fontWeight: 700 }}>Staff records</h3>
+                <p style={{ margin: '4px 0 0', color: T.textMuted, fontSize: '.82rem' }}>Documents, guarantor details, and leave history for this staff member.</p>
+              </div>
+              {activeRecordsTab === 'documents' && (
+                <button type="button" className="btn btn-primary flex items-center gap-2" onClick={() => setShowUploadModal(true)} disabled={isEditing}>
+                  <Upload className="w-4 h-4" /> Upload document
+                </button>
+              )}
             </div>
 
-            {leaveHistoryLoading ? (
-              <div className="text-center py-16">
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 mx-auto" style={{ borderColor: T.primary }}></div>
-                <p style={{ color: T.textMuted, marginTop: '1rem' }}>Loading leave history...</p>
-              </div>
-            ) : leaveHistory.length === 0 ? (
-              <div className="text-center py-16" style={{ backgroundColor: T.surfaceAlt, borderRadius: '1rem' }}>
-                <CalendarClock className="w-12 h-12 mx-auto mb-3" style={{ color: T.textMuted }} />
-                <p style={{ fontWeight: 600, color: T.text, margin: 0 }}>No leave requests yet</p>
-                <p style={{ fontSize: '0.85rem', color: T.textMuted, marginTop: '0.25rem' }}>
-                  Every leave request this staff member submits will show up here.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {leaveHistory.map((req) => {
-                  const tone: BadgeTone = req.status === 'Approved' ? 'success'
-                    : req.status === 'Rejected' ? 'danger'
-                    : req.status === 'Pending' ? 'warning'
-                    : req.status === 'Cancelled' ? 'neutral'
-                    : 'primary';
-                  return (
-                    <div key={req.id} className="p-4" style={{ backgroundColor: T.surfaceAlt, border: `1px solid ${T.border}`, borderRadius: '0.65rem' }}>
-                      <div className="flex items-center justify-between flex-wrap gap-2">
-                        <div>
-                          <p style={{ fontWeight: 700, color: T.text, margin: 0, fontSize: '0.92rem' }}>{req.leaveType} Leave</p>
-                          <p style={{ fontSize: '0.8rem', color: T.textSub, margin: '0.2rem 0 0' }}>
-                            {new Date(req.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                            {' → '}
-                            {new Date(req.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                            {' · '}{req.duration} day{req.duration > 1 ? 's' : ''}
-                          </p>
-                        </div>
-                        <StatusBadge label={req.status} tone={tone} />
-                      </div>
-                      {req.reason && (
-                        <p style={{ fontSize: '0.84rem', color: T.textSub, marginTop: '0.6rem', marginBottom: 0 }}>
-                          <strong style={{ color: T.text }}>Reason:</strong> {req.reason}
-                        </p>
-                      )}
-                      {req.status === 'Rejected' && req.rejectionReason && (
-                        <p style={{ fontSize: '0.84rem', color: T.danger, marginTop: '0.4rem', marginBottom: 0 }}>
-                          <strong>Rejection reason:</strong> {req.rejectionReason}
-                        </p>
-                      )}
-                      <p style={{ fontSize: '0.72rem', color: T.textMuted, marginTop: '0.5rem', marginBottom: 0 }}>
-                        Requested {req.requestedAt ? new Date(req.requestedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
-                        {req.status !== 'Pending' && req.reviewedAt ? ` · Reviewed ${new Date(req.reviewedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Documents Tab */}
-        {activeTab === 'documents' && (
-          <div className="space-y-6">
-            <div>
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h4 className="text-xl font-bold flex items-center gap-2" style={{ color: T.text }}>
-                    <FileText className="w-6 h-6" style={{ color: T.primary }} />
-                    Staff Documents
-                  </h4>
-                  <p className="text-sm text-muted" style={{ marginTop: '0.25rem' }}>
-                    {documents.length} document{documents.length !== 1 ? 's' : ''} uploaded
-                  </p>
-                </div>
-                <button
-                  className="btn btn-primary flex items-center gap-2"
-                  onClick={() => setShowUploadModal(true)}
-                  disabled={isEditing}
-                  style={{ padding: '0.75rem 1.5rem' }}
-                >
-                  <Upload className="w-4 h-4" />
-                  Upload Document
-                </button>
-              </div>
-
-              {documentsLoading ? (
-                <div className="text-center py-16">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-                  <p className="text-muted mt-4">Loading documents...</p>
-                </div>
-              ) : documents.length === 0 ? (
-                <div className="text-center py-16" style={{ backgroundColor: T.surfaceAlt, borderRadius: '1rem' }}>
-                  <FileText className="w-16 h-16 text-muted mx-auto mb-4" />
-                  <p className="text-lg font-medium text-gray-900 mb-2">No documents uploaded</p>
-                  <p className="text-sm text-muted mb-6">Upload documents like ID, certificates, resumes, etc.</p>
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => setShowUploadModal(true)}
-                    style={{ padding: '0.75rem 1.5rem' }}
-                  >
-                    <Upload className="w-4 h-4 mr-2" />
-                    Upload Your First Document
+            <div role="tablist" aria-label="Staff records" style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: 4, background: T.surfaceAlt, border: `1px solid ${T.border}`, borderRadius: 10, width: 'fit-content', maxWidth: '100%' }}>
+              {([
+                { id: 'documents', label: 'Documents', count: documents.length, icon: FileText },
+                { id: 'guarantors', label: 'Guarantors', count: null, icon: Users },
+                { id: 'leave', label: 'Leave history', count: leaveHistory.length, icon: CalendarClock },
+              ] as const).map((tab) => {
+                const Icon = tab.icon;
+                const selected = activeRecordsTab === tab.id;
+                return (
+                  <button key={tab.id} type="button" role="tab" aria-selected={selected} onClick={() => setActiveRecordsTab(tab.id)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 7, border: `1px solid ${selected ? T.primaryBorder : 'transparent'}`, borderRadius: 7, padding: '8px 11px', whiteSpace: 'nowrap', background: selected ? T.surface : 'transparent', color: selected ? T.primary : T.textSub, boxShadow: selected ? '0 1px 2px rgba(15,23,42,.06)' : 'none', font: 'inherit', fontSize: '.8rem', fontWeight: 650, cursor: 'pointer' }}>
+                    <Icon size={15} /> {tab.label}
+                    {tab.count !== null && <span style={{ minWidth: 20, padding: '1px 6px', borderRadius: 999, background: selected ? T.primaryPale : T.surface, color: selected ? T.primary : T.textMuted, fontSize: '.7rem', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{tab.count}</span>}
                   </button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {/* Document Categories */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                    {['ID Document', 'Resume/CV', 'Certificate', 'Reference Letter', 'Medical Report', 'Training Certificate'].map((type) => {
-                      const count = documents.filter(d => d.document_type === type).length;
+                );
+              })}
+            </div>
+
+            {activeRecordsTab === 'documents' && (
+              <div role="tabpanel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {documentsLoading ? (
+                  <div className="text-center py-16"><div className="animate-spin rounded-full h-10 w-10 border-b-2 mx-auto" style={{ borderColor: T.primary }} /><p style={{ color: T.textMuted, marginTop: 12 }}>Loading staff documents…</p></div>
+                ) : documents.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '42px 20px', background: T.surfaceAlt, border: `1px dashed ${T.border}`, borderRadius: 10 }}>
+                    <div style={{ width: 46, height: 46, margin: '0 auto 12px', borderRadius: 12, display: 'grid', placeItems: 'center', color: T.primary, background: T.primaryPale }}><FileText size={22} /></div>
+                    <h4 style={{ margin: 0, color: T.text, fontSize: '.95rem', fontWeight: 700 }}>No documents uploaded</h4>
+                    <p style={{ margin: '5px 0 14px', color: T.textMuted, fontSize: '.82rem' }}>Keep staff identification, certificates, and other HR files together here.</p>
+                    <button type="button" className="btn btn-primary" onClick={() => setShowUploadModal(true)} disabled={isEditing}><Upload size={15} /> Upload first document</button>
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 330px), 1fr))', gap: 12 }}>
+                    {documents.map((doc) => {
+                      const tone = getDocumentTypeColor(doc.document_type || 'Other');
+                      const fileKind = (doc.mime_type || 'File').split('/').pop()?.toUpperCase() || 'FILE';
                       return (
-                        <div 
-                          key={type}
-                          className="p-3 rounded-lg border text-center"
-                          style={{ 
-                            backgroundColor: count > 0 ? getDocumentTypeColor(type).bg : T.surfaceAlt,
-                            borderColor: count > 0 ? getDocumentTypeColor(type).border : T.border
-                          }}
-                        >
-                          <p className="text-xs font-semibold" style={{ color: count > 0 ? getDocumentTypeColor(type).text : T.textSub }}>
-                            {type}
-                          </p>
-                          <p className="text-lg font-bold mt-1" style={{ color: count > 0 ? getDocumentTypeColor(type).text : T.textMuted }}>
-                            {count}
-                          </p>
-                        </div>
+                        <article key={doc.id} style={{ display: 'flex', flexDirection: 'column', gap: 13, padding: 15, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 11 }}>
+                            <div style={{ width: 38, height: 38, flex: '0 0 38px', display: 'grid', placeItems: 'center', borderRadius: 9, color: tone.text, background: tone.bg }}><FileType size={18} /></div>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <p title={doc.document_name} style={{ margin: 0, color: T.text, fontSize: '.85rem', lineHeight: 1.4, fontWeight: 650, overflowWrap: 'anywhere' }}>{doc.document_name}</p>
+                              <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                                <span style={{ padding: '2px 8px', borderRadius: 999, background: tone.bg, border: `1px solid ${tone.border}`, color: tone.text, fontSize: '.68rem', fontWeight: 650 }}>{doc.document_type || 'Other'}</span>
+                                <span style={{ color: T.textMuted, fontSize: '.68rem', textTransform: 'uppercase' }}>{fileKind}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, color: T.textMuted, fontSize: '.72rem', borderTop: `1px solid ${T.border}`, paddingTop: 10 }}>
+                            <span>Uploaded {formatDate(doc.uploaded_at)}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{(Number(doc.file_size || 0) / 1024).toFixed(1)} KB</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                            <button type="button" className="btn btn-sm btn-outline flex items-center gap-1" onClick={() => setViewingDocument(doc)} title={`View ${doc.document_name}`}><Eye size={13} /> View</button>
+                            <button type="button" className="btn btn-sm btn-outline flex items-center gap-1" onClick={() => handleDownloadDocument(doc)} title={`Download ${doc.document_name}`}><Download size={13} /> Download</button>
+                            <button type="button" className="btn btn-sm btn-outline red flex items-center gap-1" onClick={() => handleDeleteDocument(doc.id, doc.document_name)} title={`Delete ${doc.document_name}`}><Trash2 size={13} /> Delete</button>
+                          </div>
+                        </article>
                       );
                     })}
                   </div>
+                )}
+              </div>
+            )}
 
-                  {/* Documents Table */}
-                  <div className="border border-gray-200 rounded-lg overflow-hidden">
-                    <table className="w-full">
-                      <thead style={{ backgroundColor: T.surfaceAlt }}>
-                        <tr>
-                          <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700">Document Type</th>
-                          <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700">File Name</th>
-                          <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700">Upload Date</th>
-                          <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700">Size</th>
-                          <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-200">
-                        {documents.map((doc) => (
-                          <tr key={doc.id} className="hover:bg-gray-50 transition-colors">
-                            <td className="py-4 px-6">
-                              <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold"
-                                style={{
-                                  backgroundColor: getDocumentTypeColor(doc.document_type).bg,
-                                  color: getDocumentTypeColor(doc.document_type).text,
-                                  border: `1px solid ${getDocumentTypeColor(doc.document_type).border}`
-                                }}>
-                                {doc.document_type}
-                              </span>
-                            </td>
-                            <td className="py-4 px-6">
-                              <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#dbeafe' }}>
-                                  <FileType className="w-5 h-5 text-blue-600" />
-                                </div>
-                                <div>
-                                  <p className="font-medium text-sm text-gray-900">{doc.document_name}</p>
-                                  <p className="text-xs text-muted uppercase">{doc.mime_type.split('/')[1]}</p>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-4 px-6 text-sm text-gray-600">
-                              {formatDate(doc.uploaded_at)}
-                            </td>
-                            <td className="py-4 px-6">
-                              <span className="text-sm text-gray-600">{(doc.file_size / 1024).toFixed(1)} KB</span>
-                            </td>
-                            <td className="py-4 px-6">
-                              <div className="flex items-center gap-2">
-                                <button
-                                  className="btn btn-sm btn-outline flex items-center gap-1"
-                                  onClick={() => setViewingDocument(doc)}
-                                  title="View"
-                                >
-                                  <Eye className="w-3 h-3" />
-                                  <span className="hidden sm:inline">View</span>
-                                </button>
-                                <button
-                                  className="btn btn-sm btn-outline flex items-center gap-1"
-                                  onClick={() => handleDownloadDocument(doc)}
-                                  title="Download"
-                                >
-                                  <Download className="w-3 h-3" />
-                                  <span className="hidden sm:inline">Download</span>
-                                </button>
-                                <button
-                                  className="btn btn-sm btn-outline red flex items-center gap-1"
-                                  onClick={() => handleDeleteDocument(doc.id, doc.document_name)}
-                                  title="Delete"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                  <span className="hidden sm:inline">Delete</span>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+            {activeRecordsTab === 'guarantors' && (
+              <div role="tabpanel" style={{ minWidth: 0 }}>
+                <GuarantorForm staffId={staff.id} onSuccess={() => { /* The guarantor component refreshes its live list after changes. */ }} />
+              </div>
+            )}
+
+            {activeRecordsTab === 'leave' && (
+              <div role="tabpanel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                  <div><h4 style={{ margin: 0, color: T.text, fontSize: '.92rem', fontWeight: 700 }}>Leave history</h4><p style={{ margin: '3px 0 0', color: T.textMuted, fontSize: '.78rem' }}>Requests and their latest recorded status.</p></div>
+                  <span style={{ padding: '4px 9px', borderRadius: 999, background: T.surfaceAlt, border: `1px solid ${T.border}`, color: T.textSub, fontSize: '.73rem', fontWeight: 600 }}>{leaveHistory.length} request{leaveHistory.length === 1 ? '' : 's'}</span>
                 </div>
-              )}
-            </div>
-          </div>
+                {leaveHistoryLoading ? (
+                  <div className="text-center py-16"><div className="animate-spin rounded-full h-10 w-10 border-b-2 mx-auto" style={{ borderColor: T.primary }} /><p style={{ color: T.textMuted, marginTop: 12 }}>Loading leave history…</p></div>
+                ) : leaveHistory.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '40px 20px', background: T.surfaceAlt, border: `1px dashed ${T.border}`, borderRadius: 10 }}><CalendarClock size={26} style={{ color: T.textMuted, marginBottom: 8 }} /><p style={{ fontWeight: 650, color: T.text, margin: 0, fontSize: '.88rem' }}>No leave requests yet</p><p style={{ fontSize: '.8rem', color: T.textMuted, margin: '4px 0 0' }}>Submitted leave requests will appear here.</p></div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 330px), 1fr))', gap: 10 }}>
+                    {leaveHistory.map((req) => {
+                      const tone: BadgeTone = req.status === 'Approved' ? 'success' : req.status === 'Rejected' ? 'danger' : req.status === 'Pending' ? 'warning' : req.status === 'Cancelled' ? 'neutral' : 'primary';
+                      return (
+                        <article key={req.id} style={{ padding: 14, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10 }}>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                            <div style={{ minWidth: 0 }}><h5 style={{ margin: 0, color: T.text, fontSize: '.86rem', fontWeight: 700 }}>{req.leaveType} leave</h5><p style={{ margin: '4px 0 0', color: T.textSub, fontSize: '.78rem' }}>{new Date(req.startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} – {new Date(req.endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p></div>
+                            <StatusBadge label={req.status} tone={tone} />
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12, paddingTop: 9, borderTop: `1px solid ${T.border}`, color: T.textMuted, fontSize: '.72rem' }}>
+                            <span>{req.duration} day{req.duration === 1 ? '' : 's'}{req.requestedAt ? ` · Requested ${new Date(req.requestedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</span>
+                            {req.reviewedAt && req.status !== 'Pending' && <span>Reviewed {new Date(req.reviewedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>}
+                          </div>
+                          {req.reason && <p style={{ margin: '10px 0 0', color: T.textSub, fontSize: '.78rem', lineHeight: 1.5 }}><strong style={{ color: T.text }}>Reason:</strong> {req.reason}</p>}
+                          {req.status === 'Rejected' && req.rejectionReason && <p style={{ margin: '6px 0 0', color: T.danger, fontSize: '.78rem', lineHeight: 1.5 }}><strong>Rejection reason:</strong> {req.rejectionReason}</p>}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
         )}
       </div>
 

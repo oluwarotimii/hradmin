@@ -1,0 +1,2394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recruitment &amp; Hiring Pipeline · Femtech Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --primary-pale: #eff6ff;
+      --primary-border: #bfdbfe;
+      --success: #047857;
+      --success-bar: #10b981;
+      --success-pale: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warning: #b45309;
+      --warning-bar: #f59e0b;
+      --warning-pale: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #b91c1c;
+      --danger-bar: #ef4444;
+      --danger-pale: #fef2f2;
+      --danger-border: #fecaca;
+      --info: #0369a1;
+      --info-pale: #f0f9ff;
+      --info-border: #bae6fd;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .app-shell {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 22px 20px 48px;
+    }
+
+    /* Header & Breadcrumbs */
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .page-sub {
+      margin: 3px 0 0;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 35px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sub);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      height: 29px;
+      padding: 0 10px;
+      font-size: 0.75rem;
+    }
+
+    .btn-xs {
+      height: 25px;
+      padding: 0 8px;
+      font-size: 0.72rem;
+    }
+
+    .btn-icon {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+    }
+
+    .ico {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .kpi-meta {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* Two-Zone Master-Detail Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 325px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    /* Left Rail: Openings Directory */
+    .rail-head {
+      padding: 14px 15px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rail-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .rail-title {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.8rem;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.1);
+    }
+
+    .rail-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      width: 100%;
+    }
+
+    .seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 4px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    .openings-list {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 760px;
+      overflow-y: auto;
+    }
+
+    .opening-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .opening-card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-alt);
+    }
+
+    .opening-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-pale);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+
+    .opening-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .opening-role {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .opening-meta {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 9px;
+    }
+
+    .opening-badges {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .mini-bar {
+      display: flex;
+      height: 5px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e2e8f0;
+      gap: 1px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-primary {
+      background: var(--primary-pale);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+
+    .badge-info {
+      background: var(--info-pale);
+      color: var(--info);
+      border-color: var(--info-border);
+    }
+
+    .badge-success {
+      background: var(--success-pale);
+      color: var(--success);
+      border-color: var(--success-border);
+    }
+
+    .badge-warning {
+      background: var(--warning-pale);
+      color: var(--warning);
+      border-color: var(--warning-border);
+    }
+
+    .badge-danger {
+      background: var(--danger-pale);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .badge-neutral {
+      background: var(--surface-alt);
+      color: var(--text-sub);
+      border-color: var(--border);
+    }
+
+    /* Right Workspace */
+    .main-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .opening-header-card {
+      padding: 18px 20px;
+    }
+
+    .oh-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .oh-title-group h2 {
+      margin: 0 0 4px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .oh-specs {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .oh-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .public-link-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.77rem;
+    }
+
+    .public-url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.74rem;
+      color: var(--primary);
+      word-break: break-all;
+    }
+
+    /* Stage Stepper Bar */
+    .stage-stepper {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 820px) {
+      .stage-stepper { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .stage-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      font: inherit;
+      transition: all 0.12s ease;
+    }
+
+    .stage-tab:hover {
+      border-color: var(--border-strong);
+      background: var(--surface);
+    }
+
+    .stage-tab.active {
+      border-color: var(--primary);
+      background: var(--primary-pale);
+    }
+
+    .stage-tab-label {
+      display: block;
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-tab.active .stage-tab-label {
+      color: var(--primary);
+    }
+
+    .stage-tab-count {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    /* Pipeline Toolbar */
+    .pipeline-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+    }
+
+    .decision-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sub);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .filter-pill.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #ffffff;
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* List View Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 0.71rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 0.81rem;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tbody tr {
+      transition: background 0.1s ease;
+      cursor: pointer;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-alt);
+    }
+
+    .cand-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar-sm {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-pale);
+      border: 1px solid var(--primary-border);
+      color: var(--primary);
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .cand-name {
+      font-weight: 650;
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+
+    .cand-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .inline-select {
+      height: 28px;
+      padding: 0 7px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    /* Kanban Board View */
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(210px, 1fr));
+      gap: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      border-top: 1px solid var(--border);
+    }
+
+    .board-col {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 360px;
+    }
+
+    .board-col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .board-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      cursor: pointer;
+      transition: border-color 0.12s ease;
+    }
+
+    .board-card:hover {
+      border-color: var(--primary);
+    }
+
+    .board-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .board-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    /* Slide-Over Candidate Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      display: none;
+      justify-content: flex-end;
+      z-index: 60;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer {
+      width: min(640px, 100%);
+      height: 100%;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .drawer-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .decision-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .decision-box { grid-template-columns: 1fr; }
+    }
+
+    .field-lbl {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .drawer-tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-tab {
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    .drawer-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .cv-sheet {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      background: var(--surface-alt);
+    }
+
+    .skill-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .skill-tag {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--text-sub);
+    }
+
+    .note-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      background: var(--surface);
+    }
+
+    .note-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: min(520px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .form-row-2 { grid-template-columns: 1fr; }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 15px;
+      border-radius: var(--radius-md);
+      font-size: 0.8rem;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .empty-box {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.83rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Workspace Header -->
+    <header class="page-header">
+      <div>
+        <div class="eyebrow">People · Recruitment</div>
+        <h1 class="page-title">Recruitment &amp; Hiring Pipeline</h1>
+        <p class="page-sub">Manage job openings, review applicant pipelines, record stage decisions, and log interview notes.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="copyCareersBtn">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy Public Careers Link</span>
+        </button>
+        <button type="button" class="btn btn-primary" id="newOpeningBtn">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span>New Opening</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 4-Metric KPI Strip -->
+    <section class="kpi-grid" id="kpiStrip"></section>
+
+    <!-- Two-Zone Guided Hiring Workspace -->
+    <div class="workspace">
+      <!-- Left Rail: Job Openings Directory -->
+      <aside class="panel">
+        <div class="rail-head">
+          <div class="rail-title-row">
+            <h2 class="rail-title">Job Openings</h2>
+            <span class="badge badge-neutral tabular" id="openingsCountBadge">0</span>
+          </div>
+          <input type="text" id="openingSearch" class="input" placeholder="Search role or department..." aria-label="Search job openings" />
+          <div class="rail-filters">
+            <div class="pill-group" role="group" aria-label="Filter by visibility">
+              <button type="button" class="seg-btn active" data-vis="all">All</button>
+              <button type="button" class="seg-btn" data-vis="public">Public</button>
+              <button type="button" class="seg-btn" data-vis="internal">Internal</button>
+            </div>
+            <select id="openingStatusFilter" class="select" aria-label="Filter by opening status">
+              <option value="all">All Opening Statuses</option>
+              <option value="Open">Status: Open</option>
+              <option value="Paused">Status: Paused</option>
+              <option value="Closed">Status: Closed</option>
+            </select>
+          </div>
+        </div>
+        <div class="openings-list" id="openingsList"></div>
+      </aside>
+
+      <!-- Right Workspace: Selected Opening & Candidate Pipeline -->
+      <main class="main-stack" id="rightWorkspace"></main>
+    </div>
+  </div>
+
+  <!-- Candidate Review & Decision Slide-Over Drawer -->
+  <div class="drawer-backdrop" id="candidateDrawerBackdrop" role="dialog" aria-modal="true" aria-labelledby="drawerCandName">
+    <div class="drawer" id="candidateDrawer"></div>
+  </div>
+
+  <!-- New Opening Modal -->
+  <div class="modal-overlay" id="newOpeningModal" role="dialog" aria-modal="true" aria-labelledby="newOpeningTitle">
+    <form class="modal-box" id="newOpeningForm">
+      <div class="modal-head">
+        <h3 id="newOpeningTitle">Create Job Opening</h3>
+        <button type="button" class="btn btn-icon" data-close="newOpeningModal" aria-label="Close">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="field-lbl" for="noTitle">Role Title *</label>
+          <input type="text" id="noTitle" class="input" placeholder="e.g. Product Operations Specialist" required />
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="field-lbl" for="noDept">Department *</label>
+            <select id="noDept" class="select" required>
+              <option value="Engineering">Engineering</option>
+              <option value="Product">Product</option>
+              <option value="IT & Infrastructure">IT &amp; Infrastructure</option>
+              <option value="People & Operations">People &amp; Operations</option>
+              <option value="Finance">Finance</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="noBranch">Branch *</label>
+            <select id="noBranch" class="select" required>
+              <option value="Head Office · Lagos">Head Office · Lagos</option>
+              <option value="Ilorin Hub · Kwara">Ilorin Hub · Kwara</option>
+              <option value="Abuja Office · FCT">Abuja Office · FCT</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="field-lbl" for="noType">Employment Type</label>
+            <select id="noType" class="select">
+              <option value="Full Time">Full Time</option>
+              <option value="Contract">Contract</option>
+              <option value="Part Time">Part Time</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="noSalary">Salary Band</label>
+            <input type="text" id="noSalary" class="input" placeholder="e.g. NGN 650k - 850k / mo" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="field-lbl" for="noVisibility">Posting Visibility</label>
+            <select id="noVisibility" class="select">
+              <option value="public">Public (External Careers Link)</option>
+              <option value="internal">Internal Only (Staff Portal)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="noSlots">Headcount Slots</label>
+            <input type="number" id="noSlots" class="input" min="1" max="20" value="1" />
+          </div>
+        </div>
+        <div>
+          <label class="field-lbl" for="noSummary">Role Summary</label>
+          <textarea id="noSummary" class="textarea" rows="3" placeholder="Brief description of responsibilities and key qualifications..."></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="newOpeningModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Publish Opening</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Public Application Link Preview Modal -->
+  <div class="modal-overlay" id="publicApplyModal" role="dialog" aria-modal="true" aria-labelledby="publicApplyTitle">
+    <form class="modal-box" id="publicApplyForm">
+      <div class="modal-head">
+        <div>
+          <h3 id="publicApplyTitle">Public Candidate Application Form</h3>
+          <div id="publicApplySub" style="font-size:0.74rem;color:var(--text-muted);margin-top:2px"></div>
+        </div>
+        <button type="button" class="btn btn-icon" data-close="publicApplyModal" aria-label="Close">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div style="padding:9px 11px;border-radius:6px;background:var(--primary-pale);border:1px solid var(--primary-border);font-size:0.76rem;color:var(--primary)">
+          External applicant view simulation. Submitting creates a live candidate in the Applied stage with Pending decision.
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="field-lbl" for="paName">Full Name *</label>
+            <input type="text" id="paName" class="input" placeholder="e.g. Halima Abdullahi" required />
+          </div>
+          <div>
+            <label class="field-lbl" for="paEmail">Email Address *</label>
+            <input type="email" id="paEmail" class="input" placeholder="halima@example.com" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="field-lbl" for="paPhone">Phone Number *</label>
+            <input type="text" id="paPhone" class="input" placeholder="+234 803 000 0000" required />
+          </div>
+          <div>
+            <label class="field-lbl" for="paExp">Years of Experience *</label>
+            <input type="number" id="paExp" class="input" min="0" max="35" value="4" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="field-lbl" for="paRole">Current Role / Title</label>
+            <input type="text" id="paRole" class="input" placeholder="e.g. Frontend Developer" />
+          </div>
+          <div>
+            <label class="field-lbl" for="paLocation">City / State</label>
+            <input type="text" id="paLocation" class="input" placeholder="e.g. Ilorin, Kwara" />
+          </div>
+        </div>
+        <div>
+          <label class="field-lbl" for="paPortfolio">LinkedIn / Portfolio URL</label>
+          <input type="text" id="paPortfolio" class="input" placeholder="https://linkedin.com/in/username" />
+        </div>
+        <div>
+          <label class="field-lbl" for="paCvFile">Attach CV (PDF / DOCX)</label>
+          <input type="file" id="paCvFile" class="input" accept=".pdf,.doc,.docx" />
+        </div>
+        <div>
+          <label class="field-lbl" for="paCover">Cover Note</label>
+          <textarea id="paCover" class="textarea" rows="2" placeholder="Briefly highlight relevant experience..."></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="publicApplyModal">Close Preview</button>
+        <button type="submit" class="btn btn-primary">Submit Test Application</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Send Candidate Email Dialog -->
+  <div class="modal-overlay" id="emailModal" role="dialog" aria-modal="true" aria-labelledby="emailModalTitle">
+    <form class="modal-box" id="emailForm">
+      <div class="modal-head">
+        <h3 id="emailModalTitle">Send Candidate Communication</h3>
+        <button type="button" class="btn btn-icon" data-close="emailModal" aria-label="Close">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="field-lbl" for="emTo">Recipient</label>
+          <input type="text" id="emTo" class="input" readonly />
+        </div>
+        <div>
+          <label class="field-lbl" for="emSubject">Subject *</label>
+          <input type="text" id="emSubject" class="input" required />
+        </div>
+        <div>
+          <label class="field-lbl" for="emBody">Message *</label>
+          <textarea id="emBody" class="textarea" rows="5" required></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="emailModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Send Email &amp; Log Note</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STAGES = ['Applied', 'Screening', 'Technical / Assessment', 'Final Interview', 'Offer'];
+    const DECISIONS = ['Pending', 'Passed', 'On Hold', 'Rejected', 'Hired'];
+
+    const STAGE_COLORS = {
+      'Applied': '#94a3b8',
+      'Screening': '#3b82f6',
+      'Technical / Assessment': '#0284c7',
+      'Final Interview': '#d97706',
+      'Offer': '#10b981'
+    };
+
+    const INITIAL_OPENINGS = [
+      {
+        id: 'job-101',
+        title: 'Senior Frontend Engineer (React/TypeScript)',
+        department: 'Engineering',
+        branch: 'Head Office · Lagos',
+        employmentType: 'Full Time',
+        salaryBand: 'NGN 1.1M - 1.4M / mo',
+        visibility: 'public',
+        status: 'Open',
+        slots: 2,
+        slug: 'senior-frontend-engineer-101',
+        summary: 'Own core web modules across the Femtech enterprise portal, building accessible React/TypeScript interfaces.'
+      },
+      {
+        id: 'job-102',
+        title: 'IT Support & Field Technician',
+        department: 'IT & Infrastructure',
+        branch: 'Ilorin Hub · Kwara',
+        employmentType: 'Full Time',
+        salaryBand: 'NGN 320k - 420k / mo',
+        visibility: 'public',
+        status: 'Open',
+        slots: 3,
+        slug: 'it-support-field-technician-102',
+        summary: 'Provide hardware diagnostics, network setup, and branch-level technical support across Kwara locations.'
+      },
+      {
+        id: 'job-103',
+        title: 'Internal HR Operations Lead',
+        department: 'People & Operations',
+        branch: 'Head Office · Lagos',
+        employmentType: 'Full Time',
+        salaryBand: 'NGN 750k - 900k / mo',
+        visibility: 'internal',
+        status: 'Open',
+        slots: 1,
+        slug: 'internal-hr-operations-lead-103',
+        summary: 'Internal mobility opening to oversee payroll compliance, leave policies, and multi-branch onboarding.'
+      },
+      {
+        id: 'job-104',
+        title: 'Accountant - Inventory & Reconciliation',
+        department: 'Finance',
+        branch: 'Abuja Office · FCT',
+        employmentType: 'Full Time',
+        salaryBand: 'NGN 550k - 700k / mo',
+        visibility: 'public',
+        status: 'Paused',
+        slots: 1,
+        slug: 'accountant-inventory-reconciliation-104',
+        summary: 'Manage stock valuation, supplier ledger reconciliation, and monthly branch financial audits.'
+      }
+    ];
+
+    const INITIAL_CANDIDATES = [
+      {
+        id: 'cand-1',
+        openingId: 'job-101',
+        name: 'Tobi Adeyinka',
+        email: 'tobi.adeyinka@devmail.ng',
+        phone: '+234 803 441 9821',
+        location: 'Lekki, Lagos',
+        currentRole: 'Frontend Engineer at Interswitch',
+        experienceYears: 6,
+        education: 'B.Sc. Computer Science, Obafemi Awolowo University',
+        portfolio: 'https://github.com/tobiadeyinka',
+        cvFile: 'Tobi_Adeyinka_CV_2026.pdf',
+        appliedDate: '2026-11-18',
+        stage: 'Offer',
+        decision: 'Passed',
+        skills: ['React 19', 'TypeScript', 'State Architecture', 'REST APIs', 'Performance'],
+        coverNote: 'Led frontend migration for internal merchant dashboards serving 40k daily active users.',
+        notes: [
+          { stage: 'Screening', author: 'Amara Okafor', date: '2026-11-20 10:15', decision: 'Passed', text: 'Strong communication and direct experience with complex enterprise tables and forms.' },
+          { stage: 'Technical / Assessment', author: 'David Mensah', date: '2026-11-24 14:30', decision: 'Passed', text: 'Scored 94% on the React architecture exercise. Clean component boundaries and zero memory leaks.' },
+          { stage: 'Final Interview', author: 'Chidi Nwosu', date: '2026-11-29 11:00', decision: 'Passed', text: 'Panel unanimously recommended extending offer within PG-08 band.' }
+        ]
+      },
+      {
+        id: 'cand-2',
+        openingId: 'job-101',
+        name: 'Zainab Ibrahim',
+        email: 'zainab.ibrahim@outlook.com',
+        phone: '+234 812 908 3314',
+        location: 'Ikeja, Lagos',
+        currentRole: 'UI/Frontend Developer at Flutterwave',
+        experienceYears: 5,
+        education: 'B.Eng. Software Engineering, Bayero University Kano',
+        portfolio: 'https://linkedin.com/in/zainab-ibrahim-dev',
+        cvFile: 'Zainab_Ibrahim_Resume.pdf',
+        appliedDate: '2026-11-21',
+        stage: 'Final Interview',
+        decision: 'Pending',
+        skills: ['TypeScript', 'React', 'Design Systems', 'Accessibility', 'Testing'],
+        coverNote: 'Experienced in building modular design systems and accessible admin workflows.',
+        notes: [
+          { stage: 'Screening', author: 'Amara Okafor', date: '2026-11-22 15:10', decision: 'Passed', text: 'Solid portfolio of HR and fintech internal tools.' },
+          { stage: 'Technical / Assessment', author: 'David Mensah', date: '2026-11-27 16:00', decision: 'Passed', text: 'Very strong CSS layout instincts and clean TypeScript typing.' }
+        ]
+      },
+      {
+        id: 'cand-3',
+        openingId: 'job-101',
+        name: 'Emeka Nwachukwu',
+        email: 'emeka.nwa@gmail.com',
+        phone: '+234 706 512 8890',
+        location: 'Yaba, Lagos',
+        currentRole: 'Fullstack Developer at Sterling',
+        experienceYears: 4,
+        education: 'B.Sc. Computer Engineering, UNILAG',
+        portfolio: 'https://emekanwa.dev',
+        cvFile: 'Emeka_Nwachukwu_CV.pdf',
+        appliedDate: '2026-11-25',
+        stage: 'Technical / Assessment',
+        decision: 'On Hold',
+        skills: ['React', 'JavaScript', 'Node.js', 'Tailwind CSS'],
+        coverNote: 'Looking to specialize fully in frontend architecture for high-volume operational apps.',
+        notes: [
+          { stage: 'Screening', author: 'Amara Okafor', date: '2026-11-26 09:40', decision: 'Passed', text: 'Good fundamentals; moved to live coding assessment.' },
+          { stage: 'Technical / Assessment', author: 'David Mensah', date: '2026-12-01 13:20', decision: 'On Hold', text: 'Solid UI delivery, though state synchronization needed prompting. Holding until Friday panel review.' }
+        ]
+      },
+      {
+        id: 'cand-4',
+        openingId: 'job-101',
+        name: 'Funmilayo Balogun',
+        email: 'f.balogun@techmail.ng',
+        phone: '+234 809 331 7402',
+        location: 'Surulere, Lagos',
+        currentRole: 'Frontend Engineer at Softcom',
+        experienceYears: 5,
+        education: 'B.Sc. Information Technology, Covenant University',
+        portfolio: 'https://linkedin.com/in/funmi-balogun',
+        cvFile: 'Funmilayo_Balogun_CV.pdf',
+        appliedDate: '2026-11-28',
+        stage: 'Screening',
+        decision: 'Pending',
+        skills: ['React', 'TypeScript', 'GraphQL', 'Vite'],
+        coverNote: 'Passionate about data-heavy administrative interfaces and crisp UX.',
+        notes: [
+          { stage: 'Screening', author: 'Amara Okafor', date: '2026-11-30 11:45', decision: 'Pending', text: 'Phone screen scheduled for tomorrow morning.' }
+        ]
+      },
+      {
+        id: 'cand-5',
+        openingId: 'job-101',
+        name: 'Kelechi Obi',
+        email: 'kelechi.obi@mail.ng',
+        phone: '+234 814 220 1193',
+        location: 'Port Harcourt, Rivers',
+        currentRole: 'Junior Web Developer',
+        experienceYears: 1,
+        education: 'HND Computer Science, YabaTech',
+        portfolio: 'https://github.com/kelechi-obi',
+        cvFile: 'Kelechi_Obi_CV.pdf',
+        appliedDate: '2026-11-29',
+        stage: 'Applied',
+        decision: 'Rejected',
+        skills: ['HTML', 'CSS', 'JavaScript'],
+        coverNote: 'Eager to grow in a senior engineering environment.',
+        notes: [
+          { stage: 'Applied', author: 'Amara Okafor', date: '2026-12-01 09:10', decision: 'Rejected', text: 'Does not meet the minimum 4+ years TypeScript architecture requirement for this senior role.' }
+        ]
+      },
+      {
+        id: 'cand-6',
+        openingId: 'job-101',
+        name: 'Seyi Ogunleye',
+        email: 'seyi.ogunleye@productdev.ng',
+        phone: '+234 802 778 5410',
+        location: 'Victoria Island, Lagos',
+        currentRole: 'Senior UI Engineer at Moniepoint',
+        experienceYears: 7,
+        education: 'B.Sc. Computer Science, University of Ibadan',
+        portfolio: 'https://seyi.codes',
+        cvFile: 'Seyi_Ogunleye_CV.pdf',
+        appliedDate: '2026-11-10',
+        stage: 'Offer',
+        decision: 'Hired',
+        skills: ['React', 'TypeScript', 'Performance Tuning', 'Micro-frontends'],
+        coverNote: '7 years building financial and enterprise operations portals.',
+        notes: [
+          { stage: 'Final Interview', author: 'Chidi Nwosu', date: '2026-11-22 17:00', decision: 'Passed', text: 'Top candidate across all technical rounds.' },
+          { stage: 'Offer', author: 'Amara Okafor', date: '2026-11-26 12:30', decision: 'Hired', text: 'Signed offer letter; resumption confirmed for January 5.' }
+        ]
+      },
+      {
+        id: 'cand-7',
+        openingId: 'job-102',
+        name: 'Abdulrahman Suleiman',
+        email: 'a.suleiman@kwaranet.ng',
+        phone: '+234 806 882 4190',
+        location: 'Ilorin, Kwara',
+        currentRole: 'Field Support Engineer at MainOne',
+        experienceYears: 4,
+        education: 'B.Eng. Electrical & Electronics, University of Ilorin',
+        portfolio: 'https://linkedin.com/in/abdulrahman-suleiman',
+        cvFile: 'Abdulrahman_Suleiman_CV.pdf',
+        appliedDate: '2026-11-19',
+        stage: 'Final Interview',
+        decision: 'Passed',
+        skills: ['LAN/WAN Routing', 'Windows Server', 'Hardware Repair', 'CCTV/Biometrics'],
+        coverNote: 'Experienced maintaining biometric attendance terminals and branch routers across Kwara.',
+        notes: [
+          { stage: 'Screening', author: 'Kehinde Okunlola', date: '2026-11-21 10:00', decision: 'Passed', text: 'Directly familiar with our biometric clock-in hardware.' },
+          { stage: 'Technical / Assessment', author: 'Kehinde Okunlola', date: '2026-11-26 14:15', decision: 'Passed', text: 'Completed practical diagnostics lab in 22 minutes.' }
+        ]
+      },
+      {
+        id: 'cand-8',
+        openingId: 'job-102',
+        name: 'Blessing Ojo',
+        email: 'blessing.ojo@techsupport.ng',
+        phone: '+234 813 409 7712',
+        location: 'Offa, Kwara',
+        currentRole: 'IT Helpdesk Analyst',
+        experienceYears: 3,
+        education: 'B.Sc. Computer Science, Kwara State University',
+        portfolio: 'https://linkedin.com/in/blessing-ojo-it',
+        cvFile: 'Blessing_Ojo_Resume.pdf',
+        appliedDate: '2026-11-24',
+        stage: 'Screening',
+        decision: 'Pending',
+        skills: ['Active Directory', 'Ticketing Systems', 'POS Diagnostics', 'Networking'],
+        coverNote: '3 years resolving tier-1 and tier-2 branch hardware issues.',
+        notes: []
+      },
+      {
+        id: 'cand-9',
+        openingId: 'job-102',
+        name: 'Musa Danjuma',
+        email: 'musa.danjuma@mail.ng',
+        phone: '+234 703 910 2254',
+        location: 'Ilorin, Kwara',
+        currentRole: 'Systems Technician',
+        experienceYears: 5,
+        education: 'HND Computer Engineering, Federal Polytechnic Offa',
+        portfolio: '',
+        cvFile: 'Musa_Danjuma_CV.pdf',
+        appliedDate: '2026-11-15',
+        stage: 'Offer',
+        decision: 'Hired',
+        skills: ['MikroTik', 'Fiber Splicing', 'Linux', 'Endpoint Security'],
+        coverNote: '5 years field operations across retail and banking branches.',
+        notes: [
+          { stage: 'Offer', author: 'Amara Okafor', date: '2026-11-28 16:10', decision: 'Hired', text: 'Accepted offer for Ilorin Hub.' }
+        ]
+      },
+      {
+        id: 'cand-10',
+        openingId: 'job-103',
+        name: 'Tolulope Bolorunduro',
+        email: 'tolulope.b@femtech.ng',
+        phone: '+234 805 119 4820',
+        location: 'Head Office · Lagos',
+        currentRole: 'People Operations Specialist (Internal)',
+        experienceYears: 5,
+        education: 'B.Sc. Industrial Relations, Lagos State University',
+        portfolio: 'Internal Employee · EMP-2023-008',
+        cvFile: 'Internal_Transfer_Profile_Tolulope.pdf',
+        appliedDate: '2026-11-23',
+        stage: 'Final Interview',
+        decision: 'Passed',
+        skills: ['HRIS Administration', 'Nigerian Labor Law', 'Payroll Audit', 'Onboarding'],
+        coverNote: 'Internal application to lead multi-branch HR operations and compliance audits.',
+        notes: [
+          { stage: 'Screening', author: 'Amara Okafor', date: '2026-11-25 11:30', decision: 'Passed', text: 'Strong internal track record managing staff records and guarantors.' }
+        ]
+      },
+      {
+        id: 'cand-11',
+        openingId: 'job-104',
+        name: 'Chukwuma Eze',
+        email: 'chukwuma.eze@finacc.ng',
+        phone: '+234 803 771 0094',
+        location: 'Garki, Abuja',
+        currentRole: 'Inventory Accountant at Dangote Retail',
+        experienceYears: 6,
+        education: 'B.Sc. Accounting, University of Abuja (ICAN Certified)',
+        portfolio: 'https://linkedin.com/in/chukwuma-eze-aca',
+        cvFile: 'Chukwuma_Eze_ICAN_CV.pdf',
+        appliedDate: '2026-11-12',
+        stage: 'Technical / Assessment',
+        decision: 'On Hold',
+        skills: ['ICAN', 'ERP Reconciliation', 'Stock Valuation', 'VAT/PAYE'],
+        coverNote: 'Chartered accountant with 6 years in multi-warehouse inventory reconciliation.',
+        notes: [
+          { stage: 'Technical / Assessment', author: 'Bola Akinyemi', date: '2026-11-19 14:00', decision: 'On Hold', text: 'Scored 88% on reconciliation case study; role paused pending Q1 Abuja budget sign-off.' }
+        ]
+      }
+    ];
+
+    // Application State
+    let openings = JSON.parse(JSON.stringify(INITIAL_OPENINGS));
+    let candidates = JSON.parse(JSON.stringify(INITIAL_CANDIDATES));
+    let selectedOpeningId = openings[0].id;
+    let openingSearch = '';
+    let visibilityFilter = 'all';
+    let openingStatusFilter = 'all';
+
+    let selectedStageFilter = 'all';
+    let selectedDecisionFilter = 'all';
+    let candidateSearch = '';
+    let viewMode = 'list'; // 'list' | 'board'
+
+    let activeCandidateId = null;
+    let drawerTab = 'notes'; // 'notes' | 'cv'
+
+    function esc(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function initialsOf(name) {
+      return String(name || '')
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((p) => p[0].toUpperCase())
+        .join('') || 'CN';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast(label || 'Copied to clipboard');
+    }
+
+    function getDecisionBadgeClass(decision) {
+      switch (decision) {
+        case 'Passed': return 'badge-info';
+        case 'Hired': return 'badge-success';
+        case 'On Hold': return 'badge-warning';
+        case 'Rejected': return 'badge-danger';
+        default: return 'badge-neutral';
+      }
+    }
+
+    function getOpeningStatusBadgeClass(status) {
+      if (status === 'Open') return 'badge-success';
+      if (status === 'Paused') return 'badge-warning';
+      return 'badge-neutral';
+    }
+
+    function getPublicUrl(opening) {
+      return `https://careers.femtech.ng/jobs/${opening.slug}`;
+    }
+
+    function renderKpis() {
+      const activeOpenings = openings.filter((o) => o.status === 'Open').length;
+      const publicOpenings = openings.filter((o) => o.visibility === 'public' && o.status === 'Open').length;
+      const totalApplicants = candidates.length;
+      const inInterviewOrOffer = candidates.filter((c) =>
+        ['Technical / Assessment', 'Final Interview', 'Offer'].includes(c.stage) && c.decision !== 'Rejected' && c.decision !== 'Hired'
+      ).length;
+      const hiredCount = candidates.filter((c) => c.decision === 'Hired').length;
+
+      document.getElementById('kpiStrip').innerHTML = `
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Active Openings</div>
+            <div class="kpi-value tabular">${activeOpenings}</div>
+          </div>
+          <div class="kpi-meta">${publicOpenings} public · ${activeOpenings - publicOpenings} internal</div>
+        </div>
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Total Applicants</div>
+            <div class="kpi-value tabular">${totalApplicants}</div>
+          </div>
+          <div class="kpi-meta">Across ${openings.length} roles</div>
+        </div>
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Interview &amp; Offer</div>
+            <div class="kpi-value tabular">${inInterviewOrOffer}</div>
+          </div>
+          <div class="kpi-meta">Active late-stage</div>
+        </div>
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Hired This Quarter</div>
+            <div class="kpi-value tabular" style="color:var(--success)">${hiredCount}</div>
+          </div>
+          <div class="kpi-meta">Offers accepted</div>
+        </div>
+      `;
+    }
+
+    function renderOpeningsRail() {
+      const q = openingSearch.trim().toLowerCase();
+      const filtered = openings.filter((o) => {
+        const matchVis = visibilityFilter === 'all' || o.visibility === visibilityFilter;
+        const matchStatus = openingStatusFilter === 'all' || o.status === openingStatusFilter;
+        const matchQuery = !q || `${o.title} ${o.department} ${o.branch}`.toLowerCase().includes(q);
+        return matchVis && matchStatus && matchQuery;
+      });
+
+      document.getElementById('openingsCountBadge').textContent = filtered.length;
+      const list = document.getElementById('openingsList');
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty-box">No openings match your filter.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered
+        .map((o) => {
+          const roleCands = candidates.filter((c) => c.openingId === o.id);
+          const total = roleCands.length;
+          const isSelected = o.id === selectedOpeningId;
+
+          const segments = STAGES.map((st) => {
+            const count = roleCands.filter((c) => c.stage === st).length;
+            const pct = total > 0 ? (count / total) * 100 : 0;
+            return pct > 0
+              ? `<div style="width:${pct}%;background:${STAGE_COLORS[st]}" title="${st}: ${count}"></div>`
+              : '';
+          }).join('');
+
+          return `
+            <div class="opening-card ${isSelected ? 'selected' : ''}" data-select-opening="${esc(o.id)}">
+              <div class="opening-top">
+                <div class="opening-role">${esc(o.title)}</div>
+                <span class="badge ${getOpeningStatusBadgeClass(o.status)}">${esc(o.status)}</span>
+              </div>
+              <div class="opening-meta">${esc(o.department)} · ${esc(o.branch)}</div>
+              <div class="opening-badges">
+                <span class="badge ${o.visibility === 'public' ? 'badge-primary' : 'badge-neutral'}">
+                  ${o.visibility === 'public' ? 'Public Link' : 'Internal Only'}
+                </span>
+                <span class="tabular" style="font-size:0.74rem;font-weight:600;color:var(--text-sub)">
+                  ${total} applicant${total === 1 ? '' : 's'}
+                </span>
+              </div>
+              <div class="mini-bar">${segments}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      list.querySelectorAll('[data-select-opening]').forEach((card) => {
+        card.addEventListener('click', () => {
+          selectedOpeningId = card.dataset.selectOpening;
+          selectedStageFilter = 'all';
+          selectedDecisionFilter = 'all';
+          renderOpeningsRail();
+          renderRightWorkspace();
+        });
+      });
+    }
+
+    function renderRightWorkspace() {
+      const container = document.getElementById('rightWorkspace');
+      const opening = openings.find((o) => o.id === selectedOpeningId) || openings[0];
+      if (!opening) {
+        container.innerHTML = `<div class="panel empty-box">Select or create a job opening to view its pipeline.</div>`;
+        return;
+      }
+
+      const openingCandidates = candidates.filter((c) => c.openingId === opening.id);
+      const q = candidateSearch.trim().toLowerCase();
+
+      const visibleCandidates = openingCandidates.filter((c) => {
+        const matchStage = viewMode === 'board' || selectedStageFilter === 'all' || c.stage === selectedStageFilter;
+        const matchDecision = selectedDecisionFilter === 'all' || c.decision === selectedDecisionFilter;
+        const matchSearch = !q || `${c.name} ${c.email} ${c.currentRole} ${c.location}`.toLowerCase().includes(q);
+        return matchStage && matchDecision && matchSearch;
+      });
+
+      const stageTabsHtml = [
+        `<button type="button" class="stage-tab ${selectedStageFilter === 'all' ? 'active' : ''}" data-stage-filter="all">
+          <span class="stage-tab-label">All Stages</span>
+          <span class="stage-tab-count tabular">${openingCandidates.length}</span>
+        </button>`,
+        ...STAGES.map((st) => {
+          const count = openingCandidates.filter((c) => c.stage === st).length;
+          return `
+            <button type="button" class="stage-tab ${selectedStageFilter === st ? 'active' : ''}" data-stage-filter="${esc(st)}">
+              <span class="stage-tab-label">${esc(st)}</span>
+              <span class="stage-tab-count tabular">${count}</span>
+            </button>
+          `;
+        })
+      ].join('');
+
+      const linkBarHtml =
+        opening.visibility === 'public'
+          ? `<div class="public-link-bar">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="badge badge-primary">Public Application Link</span>
+                <span class="public-url">${esc(getPublicUrl(opening))}</span>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button type="button" class="btn btn-xs" id="copyOpeningUrlBtn">Copy URL</button>
+                <button type="button" class="btn btn-xs btn-primary" id="previewPublicFormBtn">Preview Applicant Form</button>
+              </div>
+            </div>`
+          : `<div class="public-link-bar">
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="badge badge-neutral">Internal Only</span>
+                <span style="color:var(--text-muted)">Visible exclusively to authenticated Femtech staff inside the portal.</span>
+              </div>
+              <button type="button" class="btn btn-xs" id="previewPublicFormBtn">Simulate Internal Referral</button>
+            </div>`;
+
+      const decisionPillsHtml = ['all', ...DECISIONS]
+        .map((dec) => {
+          const label = dec === 'all' ? 'All Decisions' : dec;
+          const active = selectedDecisionFilter === dec ? 'active' : '';
+          return `<button type="button" class="filter-pill ${active}" data-decision-filter="${esc(dec)}">${esc(label)}</button>`;
+        })
+        .join('');
+
+      let pipelineBodyHtml = '';
+      if (viewMode === 'list') {
+        if (!visibleCandidates.length) {
+          pipelineBodyHtml = `<div class="empty-box">No candidates match the current stage or decision filter.</div>`;
+        } else {
+          pipelineBodyHtml = `
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Candidate</th>
+                    <th>Stage</th>
+                    <th>Decision</th>
+                    <th>Experience</th>
+                    <th>Applied</th>
+                    <th>Notes</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${visibleCandidates
+                    .map((c) => {
+                      const stageOptions = STAGES.map(
+                        (st) => `<option value="${esc(st)}" ${c.stage === st ? 'selected' : ''}>${esc(st)}</option>`
+                      ).join('');
+                      const decisionOptions = DECISIONS.map(
+                        (d) => `<option value="${esc(d)}" ${c.decision === d ? 'selected' : ''}>${esc(d)}</option>`
+                      ).join('');
+
+                      return `
+                        <tr data-open-cand="${esc(c.id)}">
+                          <td>
+                            <div class="cand-cell">
+                              <div class="avatar-sm">${esc(initialsOf(c.name))}</div>
+                              <div>
+                                <div class="cand-name">${esc(c.name)}</div>
+                                <div class="cand-sub">${esc(c.currentRole || c.email)}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td data-stop="1">
+                            <select class="inline-select" data-quick-stage="${esc(c.id)}" aria-label="Change stage for ${esc(c.name)}">
+                              ${stageOptions}
+                            </select>
+                          </td>
+                          <td data-stop="1">
+                            <select class="inline-select" data-quick-decision="${esc(c.id)}" aria-label="Change decision for ${esc(c.name)}">
+                              ${decisionOptions}
+                            </select>
+                          </td>
+                          <td class="tabular">${esc(c.experienceYears)} yrs</td>
+                          <td class="tabular">${esc(c.appliedDate)}</td>
+                          <td class="tabular">${c.notes.length} note${c.notes.length === 1 ? '' : 's'}</td>
+                          <td>
+                            <button type="button" class="btn btn-xs" data-open-cand="${esc(c.id)}">Review</button>
+                          </td>
+                        </tr>
+                      `;
+                    })
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+      } else {
+        pipelineBodyHtml = `
+          <div class="board-grid">
+            ${STAGES.map((st) => {
+              const colCands = visibleCandidates.filter((c) => c.stage === st);
+              return `
+                <div class="board-col">
+                  <div class="board-col-head">
+                    <span>${esc(st)}</span>
+                    <span class="badge badge-neutral tabular">${colCands.length}</span>
+                  </div>
+                  ${
+                    colCands.length === 0
+                      ? `<div style="font-size:0.74rem;color:var(--text-muted);padding:12px 4px;text-align:center">No applicants</div>`
+                      : colCands
+                          .map(
+                            (c) => `
+                        <div class="board-card" data-open-cand="${esc(c.id)}">
+                          <div class="board-card-top">
+                            <div class="cand-name" style="font-size:0.8rem">${esc(c.name)}</div>
+                            <span class="badge ${getDecisionBadgeClass(c.decision)}">${esc(c.decision)}</span>
+                          </div>
+                          <div class="cand-sub">${esc(c.currentRole || c.email)}</div>
+                          <div class="board-card-foot tabular">
+                            <span>${esc(c.experienceYears)} yrs exp</span>
+                            <span>${c.notes.length} note${c.notes.length === 1 ? '' : 's'}</span>
+                          </div>
+                        </div>
+                      `
+                          )
+                          .join('')
+                  }
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <!-- Selected Opening Header -->
+        <section class="panel opening-header-card">
+          <div class="oh-top">
+            <div class="oh-title-group">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                <h2>${esc(opening.title)}</h2>
+                <span class="badge ${getOpeningStatusBadgeClass(opening.status)}">${esc(opening.status)}</span>
+              </div>
+              <div class="oh-specs">
+                <span>${esc(opening.department)}</span>
+                <span>·</span>
+                <span>${esc(opening.branch)}</span>
+                <span>·</span>
+                <span>${esc(opening.employmentType)}</span>
+                <span>·</span>
+                <span class="tabular">${esc(opening.salaryBand)}</span>
+                <span>·</span>
+                <span class="tabular">${opening.slots} slot${opening.slots === 1 ? '' : 's'}</span>
+              </div>
+            </div>
+
+            <div class="oh-controls">
+              <select id="activeOpeningStatus" class="select" style="width:140px;height:32px;padding:0 8px" aria-label="Opening status">
+                <option value="Open" ${opening.status === 'Open' ? 'selected' : ''}>Status: Open</option>
+                <option value="Paused" ${opening.status === 'Paused' ? 'selected' : ''}>Status: Paused</option>
+                <option value="Closed" ${opening.status === 'Closed' ? 'selected' : ''}>Status: Closed</option>
+              </select>
+            </div>
+          </div>
+
+          <p style="margin:10px 0 0;font-size:0.81rem;color:var(--text-sub)">${esc(opening.summary)}</p>
+
+          ${linkBarHtml}
+
+          <div class="stage-stepper">${stageTabsHtml}</div>
+        </section>
+
+        <!-- Candidate Pipeline Section -->
+        <section class="panel">
+          <div class="pipeline-toolbar">
+            <div class="decision-pills">${decisionPillsHtml}</div>
+
+            <div class="toolbar-right">
+              <input type="text" id="candSearchInput" class="input" style="width:205px;height:31px" placeholder="Filter applicants..." value="${esc(candidateSearch)}" />
+              <div class="pill-group" style="width:auto">
+                <button type="button" class="seg-btn ${viewMode === 'list' ? 'active' : ''}" data-view-mode="list" style="padding:4px 10px">List</button>
+                <button type="button" class="seg-btn ${viewMode === 'board' ? 'active' : ''}" data-view-mode="board" style="padding:4px 10px">Board</button>
+              </div>
+            </div>
+          </div>
+
+          ${pipelineBodyHtml}
+        </section>
+      `;
+
+      // Bind Opening Controls
+      document.getElementById('activeOpeningStatus')?.addEventListener('change', (e) => {
+        opening.status = e.target.value;
+        showToast(`Opening status changed to ${opening.status}.`);
+        renderKpis();
+        renderOpeningsRail();
+        renderRightWorkspace();
+      });
+
+      document.getElementById('copyOpeningUrlBtn')?.addEventListener('click', () => {
+        copyText(getPublicUrl(opening), 'Public job application link copied.');
+      });
+
+      document.getElementById('previewPublicFormBtn')?.addEventListener('click', () => {
+        document.getElementById('publicApplySub').textContent = `${opening.title} · ${opening.branch}`;
+        openModal('publicApplyModal');
+      });
+
+      container.querySelectorAll('[data-stage-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedStageFilter = btn.dataset.stageFilter;
+          renderRightWorkspace();
+        });
+      });
+
+      container.querySelectorAll('[data-decision-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedDecisionFilter = btn.dataset.decisionFilter;
+          renderRightWorkspace();
+        });
+      });
+
+      container.querySelectorAll('[data-view-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          viewMode = btn.dataset.viewMode;
+          renderRightWorkspace();
+        });
+      });
+
+      document.getElementById('candSearchInput')?.addEventListener('input', (e) => {
+        candidateSearch = e.target.value;
+        renderRightWorkspace();
+      });
+
+      container.querySelectorAll('[data-stop]').forEach((el) => {
+        el.addEventListener('click', (e) => e.stopPropagation());
+      });
+
+      container.querySelectorAll('[data-quick-stage]').forEach((sel) => {
+        sel.addEventListener('change', (e) => {
+          const cand = candidates.find((c) => c.id === sel.dataset.quickStage);
+          if (!cand) return;
+          cand.stage = e.target.value;
+          showToast(`${cand.name} moved to ${cand.stage}.`);
+          renderKpis();
+          renderOpeningsRail();
+          renderRightWorkspace();
+        });
+      });
+
+      container.querySelectorAll('[data-quick-decision]').forEach((sel) => {
+        sel.addEventListener('change', (e) => {
+          const cand = candidates.find((c) => c.id === sel.dataset.quickDecision);
+          if (!cand) return;
+          cand.decision = e.target.value;
+          showToast(`${cand.name} marked as ${cand.decision}.`);
+          renderKpis();
+          renderRightWorkspace();
+        });
+      });
+
+      container.querySelectorAll('[data-open-cand]').forEach((el) => {
+        el.addEventListener('click', () => {
+          openCandidateDrawer(el.dataset.openCand);
+        });
+      });
+    }
+
+    function openCandidateDrawer(candId) {
+      activeCandidateId = candId;
+      renderCandidateDrawer();
+      document.getElementById('candidateDrawerBackdrop').classList.add('open');
+    }
+
+    function closeCandidateDrawer() {
+      activeCandidateId = null;
+      document.getElementById('candidateDrawerBackdrop').classList.remove('open');
+    }
+
+    function renderCandidateDrawer() {
+      const cand = candidates.find((c) => c.id === activeCandidateId);
+      if (!cand) return;
+      const opening = openings.find((o) => o.id === cand.openingId);
+      const stageIdx = STAGES.indexOf(cand.stage);
+      const nextStage = stageIdx >= 0 && stageIdx < STAGES.length - 1 ? STAGES[stageIdx + 1] : null;
+
+      const stageOptions = STAGES.map(
+        (st) => `<option value="${esc(st)}" ${cand.stage === st ? 'selected' : ''}>${esc(st)}</option>`
+      ).join('');
+
+      const decisionOptions = DECISIONS.map(
+        (d) => `<option value="${esc(d)}" ${cand.decision === d ? 'selected' : ''}>${esc(d)}</option>`
+      ).join('');
+
+      const tabBody =
+        drawerTab === 'notes'
+          ? `
+            <form id="addStageNoteForm" style="border:1px solid var(--border);border-radius:8px;padding:13px;background:var(--surface-alt);display:flex;flex-direction:column;gap:9px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <span style="font-size:0.8rem;font-weight:700">Log Stage-Specific Interview Note</span>
+                <select id="noteStageSelect" class="inline-select" style="width:175px">
+                  ${STAGES.map((st) => `<option value="${esc(st)}" ${cand.stage === st ? 'selected' : ''}>Stage: ${esc(st)}</option>`).join('')}
+                </select>
+              </div>
+              <textarea id="noteTextInput" class="textarea" rows="3" placeholder="Record interview feedback, technical evaluation, or hiring committee notes..." required></textarea>
+              <div style="display:flex;justify-content:flex-end">
+                <button type="submit" class="btn btn-primary btn-sm">Save Stage Note</button>
+              </div>
+            </form>
+
+            <div style="display:flex;flex-direction:column;gap:9px">
+              ${
+                cand.notes.length === 0
+                  ? `<div class="empty-box" style="padding:20px">No stage notes recorded for this candidate yet.</div>`
+                  : [...cand.notes]
+                      .reverse()
+                      .map(
+                        (n) => `
+                    <div class="note-card">
+                      <div class="note-card-head">
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                          <span class="badge badge-primary">${esc(n.stage)}</span>
+                          <span class="badge ${getDecisionBadgeClass(n.decision)}">${esc(n.decision)}</span>
+                        </div>
+                        <span class="tabular" style="font-size:0.72rem;color:var(--text-muted)">${esc(n.author)} · ${esc(n.date)}</span>
+                      </div>
+                      <p style="margin:0;font-size:0.82rem;color:var(--text-sub)">${esc(n.text)}</p>
+                    </div>
+                  `
+                      )
+                      .join('')
+              }
+            </div>
+          `
+          : `
+            <div class="cv-sheet">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:12px">
+                <div>
+                  <div style="font-weight:700;font-size:0.88rem">${esc(cand.cvFile)}</div>
+                  <div style="font-size:0.74rem;color:var(--text-muted)">Submitted ${esc(cand.appliedDate)} · ${esc(cand.location)}</div>
+                </div>
+                <button type="button" class="btn btn-sm" id="downloadCvBtn">Download CV</button>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;font-size:0.8rem">
+                <div>
+                  <span class="field-lbl">Current Role</span>
+                  <div style="font-weight:600">${esc(cand.currentRole || 'Not specified')}</div>
+                </div>
+                <div>
+                  <span class="field-lbl">Experience</span>
+                  <div class="tabular" style="font-weight:600">${esc(cand.experienceYears)} years</div>
+                </div>
+                <div style="grid-column:1/-1">
+                  <span class="field-lbl">Education</span>
+                  <div style="font-weight:600">${esc(cand.education || 'Not specified')}</div>
+                </div>
+                ${
+                  cand.portfolio
+                    ? `<div style="grid-column:1/-1">
+                        <span class="field-lbl">Portfolio / Reference</span>
+                        <div style="font-weight:600;color:var(--primary)">${esc(cand.portfolio)}</div>
+                      </div>`
+                    : ''
+                }
+              </div>
+
+              <div style="margin-bottom:12px">
+                <span class="field-lbl">Key Skills</span>
+                <div class="skill-tags">
+                  ${(cand.skills || []).map((sk) => `<span class="skill-tag">${esc(sk)}</span>`).join('')}
+                </div>
+              </div>
+
+              <div>
+                <span class="field-lbl">Applicant Cover Note</span>
+                <p style="margin:4px 0 0;font-size:0.81rem;color:var(--text-sub)">${esc(cand.coverNote || 'No cover note provided.')}</p>
+              </div>
+            </div>
+          `;
+
+      document.getElementById('candidateDrawer').innerHTML = `
+        <div class="drawer-header">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="avatar-sm" style="width:42px;height:42px;font-size:0.9rem">${esc(initialsOf(cand.name))}</div>
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <h3 id="drawerCandName" style="margin:0;font-size:1.05rem;font-weight:700">${esc(cand.name)}</h3>
+                <span class="badge ${getDecisionBadgeClass(cand.decision)}">${esc(cand.decision)}</span>
+              </div>
+              <div style="font-size:0.78rem;color:var(--text-sub);margin-top:2px">
+                ${esc(opening ? opening.title : '')} · ${esc(cand.email)} · <span class="tabular">${esc(cand.phone)}</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+                <button type="button" class="btn btn-xs" id="drawerEmailBtn">Send Email</button>
+                <button type="button" class="btn btn-xs" id="drawerCopyPhoneBtn">Copy Phone</button>
+                <button type="button" class="btn btn-xs" id="drawerCopyEmailBtn">Copy Email</button>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-icon" id="closeDrawerBtn" aria-label="Close drawer">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <!-- Stage & Decision Controls -->
+          <div class="decision-box">
+            <div>
+              <label class="field-lbl" for="drawerStageSel">Pipeline Stage</label>
+              <div style="display:flex;gap:6px">
+                <select id="drawerStageSel" class="select" style="height:33px">${stageOptions}</select>
+                ${
+                  nextStage
+                    ? `<button type="button" class="btn btn-sm btn-primary" id="advanceStageBtn" title="Advance to ${esc(nextStage)}">Advance</button>`
+                    : ''
+                }
+              </div>
+            </div>
+            <div>
+              <label class="field-lbl" for="drawerDecisionSel">Stage Decision</label>
+              <select id="drawerDecisionSel" class="select" style="height:33px">${decisionOptions}</select>
+            </div>
+          </div>
+
+          <!-- Drawer Tabs -->
+          <div class="drawer-tabs">
+            <button type="button" class="drawer-tab ${drawerTab === 'notes' ? 'active' : ''}" data-drawer-tab="notes">
+              Stage Notes &amp; Timeline (${cand.notes.length})
+            </button>
+            <button type="button" class="drawer-tab ${drawerTab === 'cv' ? 'active' : ''}" data-drawer-tab="cv">
+              CV &amp; Application Details
+            </button>
+          </div>
+
+          ${tabBody}
+        </div>
+      `;
+
+      document.getElementById('closeDrawerBtn')?.addEventListener('click', closeCandidateDrawer);
+
+      document.getElementById('drawerCopyPhoneBtn')?.addEventListener('click', () => {
+        copyText(cand.phone, 'Candidate phone number copied.');
+      });
+
+      document.getElementById('drawerCopyEmailBtn')?.addEventListener('click', () => {
+        copyText(cand.email, 'Candidate email copied.');
+      });
+
+      document.getElementById('drawerEmailBtn')?.addEventListener('click', () => {
+        document.getElementById('emTo').value = `${cand.name} <${cand.email}>`;
+        document.getElementById('emSubject').value = `Femtech Recruitment: ${opening ? opening.title : 'Application Update'} (${cand.stage})`;
+        document.getElementById('emBody').value = `Hello ${cand.name.split(' ')[0]},\n\nThank you for your application for the ${opening ? opening.title : ''} role at Femtech. We would like to update you regarding the ${cand.stage} stage of our hiring process.\n\nBest regards,\nFemtech People Operations`;
+        openModal('emailModal');
+      });
+
+      document.getElementById('drawerStageSel')?.addEventListener('change', (e) => {
+        cand.stage = e.target.value;
+        showToast(`Stage updated to ${cand.stage}.`);
+        renderKpis();
+        renderOpeningsRail();
+        renderRightWorkspace();
+        renderCandidateDrawer();
+      });
+
+      document.getElementById('advanceStageBtn')?.addEventListener('click', () => {
+        if (!nextStage) return;
+        cand.stage = nextStage;
+        showToast(`Advanced ${cand.name} to ${nextStage}.`);
+        renderKpis();
+        renderOpeningsRail();
+        renderRightWorkspace();
+        renderCandidateDrawer();
+      });
+
+      document.getElementById('drawerDecisionSel')?.addEventListener('change', (e) => {
+        cand.decision = e.target.value;
+        showToast(`Decision recorded: ${cand.decision}.`);
+        renderKpis();
+        renderRightWorkspace();
+        renderCandidateDrawer();
+      });
+
+      document.querySelectorAll('[data-drawer-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          drawerTab = btn.dataset.drawerTab;
+          renderCandidateDrawer();
+        });
+      });
+
+      document.getElementById('downloadCvBtn')?.addEventListener('click', () => {
+        showToast(`Downloading ${cand.cvFile}...`);
+      });
+
+      document.getElementById('addStageNoteForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const stage = document.getElementById('noteStageSelect').value;
+        const text = document.getElementById('noteTextInput').value.trim();
+        if (!text) return;
+        cand.notes.push({
+          stage,
+          author: 'HR Admin',
+          date: '2026-12-03 11:46',
+          decision: cand.decision,
+          text
+        });
+        showToast(`Saved note under ${stage}.`);
+        renderRightWorkspace();
+        renderCandidateDrawer();
+      });
+    }
+
+    function openModal(id) {
+      document.getElementById(id)?.classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id)?.classList.remove('open');
+    }
+
+    // Top-level Event Bindings
+    document.getElementById('copyCareersBtn').addEventListener('click', () => {
+      copyText('https://careers.femtech.ng', 'Public careers portal URL copied.');
+    });
+
+    document.getElementById('newOpeningBtn').addEventListener('click', () => openModal('newOpeningModal'));
+
+    document.getElementById('openingSearch').addEventListener('input', (e) => {
+      openingSearch = e.target.value;
+      renderOpeningsRail();
+    });
+
+    document.querySelectorAll('[data-vis]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        visibilityFilter = btn.dataset.vis;
+        document.querySelectorAll('[data-vis]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderOpeningsRail();
+      });
+    });
+
+    document.getElementById('openingStatusFilter').addEventListener('change', (e) => {
+      openingStatusFilter = e.target.value;
+      renderOpeningsRail();
+    });
+
+    document.getElementById('candidateDrawerBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'candidateDrawerBackdrop') closeCandidateDrawer();
+    });
+
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll('.modal-overlay').forEach((ov) => {
+      ov.addEventListener('click', (e) => {
+        if (e.target === ov) ov.classList.remove('open');
+      });
+    });
+
+    document.getElementById('newOpeningForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('noTitle').value.trim();
+      const department = document.getElementById('noDept').value;
+      const branch = document.getElementById('noBranch').value;
+      const employmentType = document.getElementById('noType').value;
+      const salaryBand = document.getElementById('noSalary').value.trim() || 'Competitive';
+      const visibility = document.getElementById('noVisibility').value;
+      const slots = Math.max(1, Number(document.getElementById('noSlots').value) || 1);
+      const summary = document.getElementById('noSummary').value.trim() || 'New role opening added to the Femtech recruitment pipeline.';
+      if (!title) return;
+
+      const id = 'job-' + Date.now();
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(id).slice(-3);
+
+      openings.unshift({
+        id,
+        title,
+        department,
+        branch,
+        employmentType,
+        salaryBand,
+        visibility,
+        status: 'Open',
+        slots,
+        slug,
+        summary
+      });
+
+      selectedOpeningId = id;
+      selectedStageFilter = 'all';
+      selectedDecisionFilter = 'all';
+      e.target.reset();
+      closeModal('newOpeningModal');
+      showToast(`Created opening: ${title}`);
+      renderKpis();
+      renderOpeningsRail();
+      renderRightWorkspace();
+    });
+
+    document.getElementById('publicApplyForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const opening = openings.find((o) => o.id === selectedOpeningId);
+      if (!opening) return;
+
+      const name = document.getElementById('paName').value.trim();
+      const email = document.getElementById('paEmail').value.trim();
+      const phone = document.getElementById('paPhone').value.trim();
+      const experienceYears = Number(document.getElementById('paExp').value) || 0;
+      const currentRole = document.getElementById('paRole').value.trim() || 'External Applicant';
+      const location = document.getElementById('paLocation').value.trim() || 'Nigeria';
+      const portfolio = document.getElementById('paPortfolio').value.trim();
+      const coverNote = document.getElementById('paCover').value.trim();
+      const fileObj = document.getElementById('paCvFile').files?.[0];
+      const cvFile = fileObj ? fileObj.name : `${name.replace(/\s+/g, '_')}_CV.pdf`;
+
+      if (!name || !email || !phone) return;
+
+      candidates.unshift({
+        id: 'cand-' + Date.now(),
+        openingId: opening.id,
+        name,
+        email,
+        phone,
+        location,
+        currentRole,
+        experienceYears,
+        education: 'Submitted via Public Careers Form',
+        portfolio,
+        cvFile,
+        appliedDate: '2026-12-03',
+        stage: 'Applied',
+        decision: 'Pending',
+        skills: ['Submitted via Portal'],
+        coverNote,
+        notes: []
+      });
+
+      e.target.reset();
+      closeModal('publicApplyModal');
+      showToast(`Application received from ${name} (Applied · Pending).`);
+      renderKpis();
+      renderOpeningsRail();
+      renderRightWorkspace();
+    });
+
+    document.getElementById('emailForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cand = candidates.find((c) => c.id === activeCandidateId);
+      const subject = document.getElementById('emSubject').value.trim();
+      if (cand && subject) {
+        cand.notes.push({
+          stage: cand.stage,
+          author: 'HR Admin',
+          date: '2026-12-03 11:46',
+          decision: cand.decision,
+          text: `Email sent to ${cand.email}: "${subject}"`
+        });
+      }
+      closeModal('emailModal');
+      showToast('Candidate email sent and logged to timeline.');
+      renderRightWorkspace();
+      renderCandidateDrawer();
+    });
+
+    // Initial Render
+    renderKpis();
+    renderOpeningsRail();
+    renderRightWorkspace();
+  </script>
+</body>
+</html>

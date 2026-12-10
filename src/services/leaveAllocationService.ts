@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { API_ENDPOINT } from '../config/config';
+import { getAllStaff } from './staffManagementService';
 
 const LEAVE_BASE = `${API_ENDPOINT}/leave/allocations`;
 
@@ -22,6 +23,15 @@ export interface LeaveAllocation {
   leave_type_name?: string;
   // Computed fields (not from API)
   remaining_days?: number;
+}
+
+export interface StaffLeaveAllocationGroup {
+  userId: number;
+  userName: string;
+  email: string;
+  department: string;
+  position: string;
+  allocations: LeaveAllocation[];
 }
 
 export interface CreateAllocationRequest {
@@ -57,6 +67,7 @@ export interface PaginationParams {
   leaveTypeId?: number;
   search?: string;
   year?: number;
+  staffCards?: boolean;
 }
 
 export interface PaginatedResponse<T> {
@@ -149,6 +160,7 @@ export const getAllAllocations = async (params?: PaginationParams): Promise<{
     if (params?.leaveTypeId) queryParams.append('leaveTypeId', params.leaveTypeId.toString());
     if (params?.search) queryParams.append('search', params.search);
     if (params?.year) queryParams.append('year', params.year.toString());
+    if (params?.staffCards) queryParams.append('staffCards', '1');
 
     const url = `${LEAVE_BASE}${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     
@@ -191,6 +203,137 @@ export const getAllAllocations = async (params?: PaginationParams): Promise<{
     return {
       success: false,
       message: error.response?.data?.message || error.message || 'Failed to fetch allocations',
+    };
+  }
+};
+
+/** Load the staff-card feed; each response item includes all of that staff member's leave allocations. */
+export const getStaffLeaveAllocationCards = async (params?: PaginationParams): Promise<{
+  success: boolean;
+  staffAllocations?: StaffLeaveAllocationGroup[];
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    itemsPerPage: number;
+  };
+  message?: string;
+}> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) return { success: false, message: 'Authentication token not found. Please log in again.' };
+
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.userId) queryParams.append('userId', params.userId.toString());
+    if (params?.leaveTypeId) queryParams.append('leaveTypeId', params.leaveTypeId.toString());
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.year) queryParams.append('year', params.year.toString());
+
+    const response = await axios.get(`${LEAVE_BASE}/by-staff${queryParams.toString() ? `?${queryParams.toString()}` : ''}`, {
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    });
+    const data = response.data?.data;
+    if (!response.data?.success || !Array.isArray(data?.staffAllocations)) {
+      return { success: false, message: response.data?.message || 'Unexpected staff allocation response format' };
+    }
+    return {
+      success: true,
+      staffAllocations: data.staffAllocations,
+      pagination: data.pagination ? {
+        currentPage: data.pagination.currentPage,
+        totalPages: data.pagination.totalPages,
+        totalItems: data.pagination.totalItems,
+        itemsPerPage: data.pagination.itemsPerPage,
+      } : undefined,
+    };
+  } catch (error: any) {
+    // Older deployed APIs do not know /by-staff, so Express can treat that
+    // path as /:id and return "Invalid allocation ID". Keep the new page
+    // usable against those deployments by loading the existing allocation
+    // feed, grouping the complete result by staff, then paginating staff.
+    if (error.response?.status === 400 && error.response?.data?.message === 'Invalid allocation ID') {
+      try {
+        const pageSize = 100;
+        const allAllocations: LeaveAllocation[] = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const result = await getAllAllocations({
+            page,
+            limit: pageSize,
+            userId: params?.userId,
+            year: params?.year,
+          });
+          if (!result.success || !result.allocations) {
+            return { success: false, message: result.message || 'Failed to fetch allocations' };
+          }
+          allAllocations.push(...result.allocations);
+          totalPages = result.pagination?.totalPages || 1;
+          page += 1;
+        } while (page <= totalPages);
+
+        // Match the normal staff list in deployments that have not received
+        // the dedicated active-staff allocation endpoint yet.
+        const activeStaffResult = await getAllStaff(1, 1000, { status: 'active' });
+        if (!activeStaffResult.success || !activeStaffResult.staff) {
+          return { success: false, message: activeStaffResult.message || 'Could not load active staff' };
+        }
+        const eligibleUserIds = new Set(activeStaffResult.staff
+          .filter((staff: any) => {
+            const staffStatus = String(staff.status || 'active').toLowerCase();
+            const accountStatus = String(staff.user_status || staff.userStatus || 'active').toLowerCase();
+            return !['inactive', 'terminated', 'resigned', 'suspended'].includes(staffStatus) && accountStatus === 'active';
+          })
+          .map((staff: any) => Number(staff.user_id || staff.userId || staff.id)));
+
+        const grouped = new Map<number, StaffLeaveAllocationGroup>();
+        for (const allocation of allAllocations) {
+          const userId = Number(allocation.user_id);
+          if (!Number.isFinite(userId) || !eligibleUserIds.has(userId)) continue;
+          if (!grouped.has(userId)) {
+            grouped.set(userId, {
+              userId,
+              userName: allocation.user_name || `User ${userId}`,
+              email: '',
+              department: '',
+              position: '',
+              allocations: [],
+            });
+          }
+          grouped.get(userId)!.allocations.push(allocation);
+        }
+
+        const search = params?.search?.trim().toLocaleLowerCase();
+        const staffGroups = Array.from(grouped.values()).filter(group => {
+          if (params?.leaveTypeId && !group.allocations.some(a => Number(a.leave_type_id) === Number(params.leaveTypeId))) return false;
+          if (search && !group.userName.toLocaleLowerCase().includes(search) && !group.allocations.some(a => (a.leave_type_name || '').toLocaleLowerCase().includes(search))) return false;
+          return true;
+        });
+        const pageNum = Math.max(1, Number(params?.page) || 1);
+        const limitNum = Math.max(1, Number(params?.limit) || 20);
+        const start = (pageNum - 1) * limitNum;
+        return {
+          success: true,
+          staffAllocations: staffGroups.slice(start, start + limitNum),
+          pagination: {
+            currentPage: pageNum,
+            totalPages: Math.ceil(staffGroups.length / limitNum),
+            totalItems: staffGroups.length,
+            itemsPerPage: limitNum,
+          },
+        };
+      } catch (fallbackError: any) {
+        return {
+          success: false,
+          message: fallbackError.response?.data?.message || fallbackError.message || 'Failed to fetch staff leave allocations',
+        };
+      }
+    }
+    return {
+      success: false,
+      message: error.response?.data?.message || error.message || 'Failed to fetch staff leave allocations',
     };
   }
 };

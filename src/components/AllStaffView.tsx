@@ -53,7 +53,7 @@ const pillBtn = (active: boolean): React.CSSProperties => ({
 });
 
 // ─── Component ────────────────────────────────────────────────────────────────
-export function AllStaffView({ initialSelectedStaff }: { initialSelectedStaff?: StaffMember | null }) {
+export function AllStaffView({ initialSelectedStaff, onProfileVisibilityChange }: { initialSelectedStaff?: StaffMember | null; onProfileVisibilityChange?: (open: boolean) => void }) {
   const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState<string>('');
@@ -78,6 +78,7 @@ export function AllStaffView({ initialSelectedStaff }: { initialSelectedStaff?: 
   useEffect(() => { loadStaffList(); }, [currentPage, itemsPerPage, activeFilter, departmentFilter, searchTerm, minYearsFilter]);
 
   useEffect(() => { if (initialSelectedStaff) setSelectedStaff(initialSelectedStaff); }, [initialSelectedStaff]);
+  useEffect(() => { onProfileVisibilityChange?.(Boolean(selectedStaff)); }, [selectedStaff, onProfileVisibilityChange]);
 
 
   const loadStaffList = async () => {
@@ -158,7 +159,9 @@ export function AllStaffView({ initialSelectedStaff }: { initialSelectedStaff?: 
     return (
       <StaffProfileView
         staff={selectedStaff}
-        onBack={() => { setSelectedStaff(null); loadStaffList(); }}
+        staffOptions={staffList}
+        onSelectStaff={setSelectedStaff}
+        onBack={() => { setSelectedStaff(null); onProfileVisibilityChange?.(false); loadStaffList(); }}
         onUpdate={(updatedStaff) => { setSelectedStaff(updatedStaff); loadStaffList(); }}
       />
     );

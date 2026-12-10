@@ -25,7 +25,7 @@ export interface LeaveRequest {
   endDate: string;
   reason: string;
   attachment?: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'cleared' | 'approved' | 'rejected' | 'cancelled';
   approverComment?: string;
   rejectionReason?: string;
   createdAt: string;
@@ -418,6 +418,17 @@ export const deleteLeaveType = async (leaveTypeId: number): Promise<{ success: b
 };
 
 // Get all leave requests with pagination support
+export const getPendingLeaveClearances = async (): Promise<{ success: boolean; leaveRequests?: any[]; message?: string }> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) return { success: false, message: 'Authentication token not found.' };
+    const response = await axios.get(`${API_ENDPOINT}/leave/pending-for-me`, { headers: { Authorization: `Bearer ${token}` } });
+    return { success: true, leaveRequests: response.data?.data?.leaveRequests || [] };
+  } catch (error: any) {
+    return { success: false, message: error.response?.data?.message || error.message };
+  }
+};
+
 export const getAllLeaveRequests = async (page: number = 1, limit: number = 20, filters?: {
   status?: string;
   leaveType?: string;
@@ -817,6 +828,19 @@ export const deleteLeaveRequest = async (leaveRequestId: number): Promise<{ succ
 };
 
 // Update leave request status (approve/reject)
+export const clearLeaveRequest = async (leaveRequestId: number): Promise<{ success: boolean; message?: string }> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) return { success: false, message: 'Authentication token not found. Please log in again.' };
+    const response = await axios.put(`${API_ENDPOINT}/leave/${leaveRequestId}/clear`, {}, {
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    });
+    return { success: !!response.data?.success, message: response.data?.message };
+  } catch (error: any) {
+    return { success: false, message: error.response?.data?.message || error.message || 'Failed to clear leave request' };
+  }
+};
+
 export const updateLeaveRequestStatus = async (leaveRequestId: number, status: 'approved' | 'rejected', reason?: string): Promise<{ success: boolean; leaveRequest?: any; message?: string }> => {
   try {
     const token = localStorage.getItem('authToken');
