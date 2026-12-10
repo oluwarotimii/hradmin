@@ -40,7 +40,7 @@ interface LeaveRequest {
   endDate: string;
   duration: number;
   reason: string;
-  status: 'Pending' | 'Awaiting HR' | 'Approved' | 'Declined' | 'Active';
+  status: 'Pending' | 'Awaiting Manager' | 'Awaiting HR' | 'Approved' | 'Declined' | 'Active';
   requestDate: string;
   approvedBy?: string;
   approvalDate?: string;
@@ -219,6 +219,7 @@ const LeaveManagementView = () => {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [clearingRequestId, setClearingRequestId] = useState<string | null>(null);
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
   const [leaveBalances, setLeaveBalances] = useState<LeaveBalance[]>([]);
   const [excludeSundaysFromLeave, setExcludeSundaysFromLeave] = useState(false);
@@ -923,11 +924,27 @@ const LeaveManagementView = () => {
                       </div>
                     }/>
                     <Td right ch={
-                      request.status==='Pending' && canClearLeave ? (
+                      (request.status==='Awaiting Manager' || request.status==='Pending') && canClearLeave ? (
                         <div style={{ display:'flex', alignItems:'center', justifyContent:'flex-end', gap:'0.4rem' }}>
                           <button style={{ display:'inline-flex', alignItems:'center', gap:'0.3rem', padding:'0.35rem 0.75rem', borderRadius:'7px', border:`1px solid ${T.successBorder}`, background:T.successPale, color:T.success, cursor:'pointer', fontSize:'0.78rem', fontWeight:600, fontFamily:'inherit' }}
-                            onClick={async()=>{ const result=await clearLeaveRequest(parseInt(request.id)); if(result.success){setSuccessMessage('Leave request cleared for HR review'); refreshAllData();} else setError(result.message||'Could not clear leave request'); }}>
-                            <ClipboardCheck size={12}/> Clear for HR
+                            disabled={clearingRequestId !== null}
+                            onClick={async()=>{
+                              if (clearingRequestId !== null) return;
+                              setClearingRequestId(request.id);
+                              setError(null);
+                              try {
+                                const result=await clearLeaveRequest(parseInt(request.id));
+                                if(result.success){
+                                  setSuccessMessage(result.message || 'Leave request cleared for HR review');
+                                  void refreshAllData().catch((refreshError) => console.error('Failed to refresh leave requests after clearance:', refreshError));
+                                } else setError(result.message||'Could not clear leave request');
+                              } catch (clearError) {
+                                setError(clearError instanceof Error ? clearError.message : 'Could not clear leave request');
+                              } finally {
+                                setClearingRequestId(null);
+                              }
+                            }}>
+                            <ClipboardCheck size={12}/> {clearingRequestId===request.id?'Clearing…':'Clear for HR'}
                           </button>
                         </div>
                       ) : request.status==='Awaiting HR' && canApproveLeave ? (

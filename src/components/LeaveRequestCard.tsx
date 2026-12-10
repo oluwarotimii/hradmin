@@ -28,6 +28,8 @@ const  LeaveRequestCard = () => {
   const [loading, setLoading] = useState(true);
   // State for error messages
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [clearingRequestId, setClearingRequestId] = useState<number | null>(null);
   // State for leave requests from API
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequestItem[]>([]);
   
@@ -89,25 +91,28 @@ const  LeaveRequestCard = () => {
     fetchPendingRequests();
   }, []);
 
-  // Handler for approving a leave request
-  const handleApprove = async (requestId: number) => {
+  // Handler for manager clearance (HR makes the final decision).
+  const handleClear = async (requestId: number) => {
+    if (clearingRequestId !== null) return;
     try {
-      setLoading(true);
+      setClearingRequestId(requestId);
       setError(null);
+      setSuccessMessage(null);
 
       const response = await clearLeaveRequest(requestId);
 
       if (response.success) {
         // Remove it from the manager clearance queue; HR makes the final decision.
         setLeaveRequests(prev => prev.filter(req => req.id !== requestId));
+        setSuccessMessage(response.message || 'Leave request cleared for HR review.');
       } else {
         throw new Error(response.message || 'Failed to clear leave request');
       }
     } catch (err) {
-      console.error('Error approving leave request:', err);
-      setError(err instanceof Error ? err.message : 'An error occurred while approving the request');
+      console.error('Error clearing leave request:', err);
+      setError(err instanceof Error ? err.message : 'An error occurred while clearing the request');
     } finally {
-      setLoading(false);
+      setClearingRequestId(null);
     }
   };
 
@@ -128,6 +133,12 @@ const  LeaveRequestCard = () => {
       {error && (
         <div className="alert alert-error p-3 rounded mb-4">
           <span>{error}</span>
+        </div>
+      )}
+
+      {successMessage && (
+        <div role="status" style={{ padding: '0.75rem', marginBottom: '1rem', borderRadius: '0.5rem', color: '#047857', background: '#ecfdf5', border: '1px solid #a7f3d0' }}>
+          <span>{successMessage}</span>
         </div>
       )}
 
@@ -155,9 +166,10 @@ const  LeaveRequestCard = () => {
                 {canClear && <div className="flex gap-2">
                   <button
                     className="btn btn-outline btn-sm green"
-                    onClick={() => handleApprove(request.id)}
+                    onClick={() => handleClear(request.id)}
+                    disabled={clearingRequestId !== null}
                   >
-                    <Check className="w-4 h-4" /> Clear for HR
+                    <Check className="w-4 h-4" /> {clearingRequestId === request.id ? 'Clearing…' : 'Clear for HR'}
                   </button>
                 </div>}
               </div>
